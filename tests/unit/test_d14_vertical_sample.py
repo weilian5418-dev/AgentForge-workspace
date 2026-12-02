@@ -1,4 +1,4 @@
-"""§20.2 mini vertical path over samples/d14 (offline, no D10 release loop)."""
+"""Mini vertical path over retrieval fixtures (offline, no D10 release loop)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from agentforge.retrieval.scopes import resolve_effective_read_scope
 from agentforge.retrieval.summaries import build_extractive_from_pack_result
 from agentforge.retrieval.symbols import extract_symbols_for_path
 
-ROOT = Path(__file__).resolve().parents[2] / "samples" / "d14"
+ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "retrieval"
 
 
 def _files() -> list[SourceFileEntry]:

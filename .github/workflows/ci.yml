@@ -35,7 +35,6 @@ jobs:
             exit 1
           fi
       - run: uv build
-      # Offline job must not be treated as real_database / real_dual_product evidence.
 
   postgres-integration:
     name: Isolated PostgreSQL integration
@@ -81,7 +80,5 @@ jobs:
             tests/integration/test_database.py \
             tests/integration/test_be02_persistence.py \
             -q --tb=short
-      - name: Offline interview demo still fails closed on starter
-        run: uv run python samples/interview_demo/scripts/expect_starter_failure.py
       # No product credentials; not real_dual_product evidence.
 

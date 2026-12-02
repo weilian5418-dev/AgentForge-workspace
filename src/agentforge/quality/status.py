@@ -9,7 +9,7 @@ from agentforge.core.config import Settings
 from agentforge.quality.scope import freeze_release_scope
 from agentforge.storage.database import check_database, create_database_engine
 
-ACCEPTANCE_REPORT_REF = "docs/acceptance/D20_发布准入报告_2026-11-15.md"
+ACCEPTANCE_REPORT_REF = "docs/operations/release-readiness.md"
 
 # Observed environment lag documented in the acceptance report (not live probes of
 # every named DB). Live probe uses AGENTFORGE_DATABASE_URL when configured.

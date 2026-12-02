@@ -84,9 +84,10 @@ def test_ensure_workspace_operation_fixes_identity_and_outbox() -> None:
     )
     assert result["binding"]["workspaceId"] == expected_id
     assert result["binding"]["strategy"] == "commit_only"
-    assert Path(result["binding"]["worktreePath"]).resolve() == Path(
-        "/state/git_worktrees/proj_1"
-    ).joinpath(expected_id).resolve()
+    assert (
+        Path(result["binding"]["worktreePath"]).resolve()
+        == Path("/state/git_worktrees/proj_1").joinpath(expected_id).resolve()
+    )
     ops = [r for r in session.added if isinstance(r, SchedulerOperationRow)]
     assert len(ops) == 1
     assert ops[0].operation_key.startswith("workspace_prepare:")

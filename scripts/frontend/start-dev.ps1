@@ -1,10 +1,11 @@
-param([string]$BackendRoot = 'D:\AgentForge')
+param([string]$BackendRoot = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)))
 $ErrorActionPreference = 'Stop'
-$frontendRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'apps\workbench-vue'
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$frontendRoot = Join-Path $repoRoot 'apps\workbench-vue'
 $pythonExe = Join-Path $BackendRoot '.venv\Scripts\python.exe'
 $backendExe = Join-Path $BackendRoot '.venv\Scripts\agentforge.exe'
 $viteEntry = Join-Path $frontendRoot 'node_modules\vite\bin\vite.js'
-$logRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'output\integration\services'
+$logRoot = Join-Path $repoRoot 'output\integration\services'
 New-Item -ItemType Directory -Path $logRoot -Force | Out-Null
 function Test-ServiceUrl([string]$Url) {
     try { return (Invoke-WebRequest -Uri $Url -TimeoutSec 2 -UseBasicParsing).StatusCode -eq 200 }

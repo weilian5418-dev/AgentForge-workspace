@@ -38,7 +38,7 @@ def test_fixture_hash_matches_documentation_sample(tmp_path: Path) -> None:
     digest = write_doc_fixture(path)
     assert digest == DOC_FIXTURE_HASH
     assert digest == "0e2380520b4d3fb867ad47b0d9bb54dc02f0c509beb334ece055dc6084e68b76"
-    sample = Path(__file__).resolve().parents[2] / "samples/d18/fixtures/doc-python-fix.txt"
+    sample = Path(__file__).resolve().parents[1] / "fixtures/evaluation/doc-python-fix.txt"
     assert hashlib.sha256(sample.read_bytes()).hexdigest() == DOC_FIXTURE_HASH
 
 

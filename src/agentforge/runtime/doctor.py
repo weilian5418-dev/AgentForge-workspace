@@ -149,7 +149,7 @@ def _execute_named_check(kind: str, payload: dict[str, Any]) -> CheckOutcome:
             (
                 "Verify PostgreSQL, revision, and role permissions. "
                 "If revision lags source head, use backup + authorized maintenance — "
-                "no stamp / no API auto-migrate. See docs/acceptance/D20_发布准入报告_2026-11-15.md"
+                "no stamp / no API auto-migrate. See docs/operations/release-readiness.md"
             ),
         )
     return "fail", f"unknown check {kind}", ""

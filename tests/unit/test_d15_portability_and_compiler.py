@@ -17,7 +17,7 @@ from agentforge.templates.policies import resolve_policy_requirements
 from agentforge.templates.portability import require_portable_document, validate_portable_document
 from agentforge.templates.yaml_codec import load_strict_document
 
-SAMPLES = Path(__file__).resolve().parents[2] / "samples" / "d15"
+SAMPLES = Path(__file__).resolve().parents[1] / "fixtures" / "templates"
 
 
 def _resolved_doc() -> TemplateDocumentV3:

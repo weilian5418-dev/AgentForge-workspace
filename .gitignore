@@ -25,23 +25,22 @@ environment/results/
 # Artifact / git worktree scratch (local runs)
 **/artifact_store/
 **/git_worktrees/
-# Interview demo filled evidence (template stays tracked)
-samples/interview_demo/evidence/RECORD.json
-# Interview eval filled summary / unredacted raw (templates stay tracked)
-docs/benchmarks/records/SUMMARY.md
-docs/benchmarks/records/raw/
+
+# Local reports, task scratch, and generated artifacts
+/output/
+/_tmp_*/
+*.log
 
 # Editors / OS
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
-# Legacy Node monorepo (must not return)
+# Node dependencies
 node_modules/
 .pnpm-store/
 
 # Frontend workbench (apps/workbench-vue)
-.pnpm-store/
 .vite/
 *.tsbuildinfo
 !.env.reference
@@ -51,3 +50,4 @@ node_modules/
 playwright-report/
 test-results/
 apps/workbench-vue/output/
+apps/workbench-vue/visual/

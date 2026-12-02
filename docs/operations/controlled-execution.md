@@ -1,6 +1,6 @@
 # 受控执行与恢复入口
 
-2026-11-21。以下是已接通的代码入口与前置条件，不代表已完成生产环境验收。
+以下是代码入口与前置条件，不代表已完成生产环境验收。
 
 ## 容器 Runner
 
@@ -71,11 +71,3 @@ agentforge restore database --plan-file restore-plan.json --archive <backup.dump
 ## 尚未完成的边界
 
 publish、GC、backup 缺少完整的跨进程写入排空证明，当前 full drain 继续返回 unknown。MCP stdio 缺少实际沙箱执行后端及生产 profile；MCP OAuth、固定文档渲染环境、外部产品审批/停止/恢复仍保留原有支持边界。上述入口的自动测试不能代替真实 Docker、PostgreSQL 与外部产品验收。
-
-## Docker 真实验证记录
-
-2026-11-21 使用 Docker Engine 29.9.2 和本地已有的 Python 3.12 镜像（按 RepoDigest 固定）验证了 Runner handler。首次真实执行发现 --mount 参数的裸 rw 字段不被 Docker 接受，已移除该字段，使用 bind mount 默认读写行为。
-
-修复后正常工作区写入、exit=7 返回、超时清理、输出超限清理均通过；另确认 UID=1000、只读根目录、只有 lo 网卡、CapEff=0、NoNewPrivs=1，以及未继承 AGENTFORGE 环境变量。测试容器已清理，临时工作区已移除，未访问业务数据库或调用模型。
-
-证据：[2026-11-21-docker-runner.json](D:/AgentForge/docs/validation/2026-11-21-docker-runner.json)。此次验证覆盖实际 Docker handler，不代替数据库 ticket/API 全链路验收。

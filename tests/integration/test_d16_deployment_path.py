@@ -1,4 +1,4 @@
-"""D16 deployment-path E2E against samples/d16 FastMCP (protocol/controlled fixture).
+"""D16 deployment-path E2E against a local FastMCP protocol fixture.
 
 Requires AGENTFORGE_TEST_DATABASE_URL (isolation DB at 0022) and a live hash_server
 on 127.0.0.1:18761 (or starts one). Not a production MCP target acceptance.

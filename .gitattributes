@@ -2,3 +2,5 @@
 *.py text eol=lf
 *.sh text eol=lf
 *.ps1 text eol=crlf
+# This fixture is bound to a byte-for-byte SHA-256 contract.
+tests/fixtures/evaluation/doc-python-fix.txt text eol=lf

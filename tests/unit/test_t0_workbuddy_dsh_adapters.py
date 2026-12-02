@@ -199,10 +199,7 @@ def test_dsh_submit_and_stop_after_create(tmp_path: Path) -> None:
             context={"dshHome": str(isolated), "workspaceRoot": str(ws)},
         )
     assert created["status"] == "succeeded"
-    stdout = (
-        '{"type":"session","sessionId":"session-abc"}\n'
-        '{"type":"final","text":"done"}\n'
-    )
+    stdout = '{"type":"session","sessionId":"session-abc"}\n{"type":"final","text":"done"}\n'
     fake_sup = SimpleNamespace(
         start=lambda spec: SimpleNamespace(execution_id="pex_dsh_1"),
         wait_for_exit=lambda execution_ref, timeout_sec=None, max_bytes=64000: {

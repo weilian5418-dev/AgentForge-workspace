@@ -62,7 +62,3 @@ Pinned digests / notes: `environment/images.json`. Missing tools → `unsupporte
 | `/api/v1/capabilities` | Declared tooling; not product login proof |
 
 See root [README.md](../README.md) for migrate / grants / worker order.
-
-## Historical note
-
-Older notes that mentioned absolute paths such as `D:/developTools` or “business not implemented” referred to an early host setup. Prefer PATH-based `uv`, project `.venv`, and configurable env vars going forward.

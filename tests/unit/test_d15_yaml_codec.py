@@ -9,7 +9,7 @@ from agentforge.templates.limits import TemplateLimits
 from agentforge.templates.parse_worker import parse_in_helper
 from agentforge.templates.yaml_codec import load_strict_document, preflight_yaml_events
 
-SAMPLES = Path(__file__).resolve().parents[2] / "samples" / "d15"
+SAMPLES = Path(__file__).resolve().parents[1] / "fixtures" / "templates"
 
 
 def test_valid_sample_loads() -> None:

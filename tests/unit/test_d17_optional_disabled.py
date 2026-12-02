@@ -78,7 +78,7 @@ def test_toolset_has_no_spawn_tools() -> None:
 
 
 def test_sample_profile_json_validates() -> None:
-    path = Path(__file__).resolve().parents[2] / "samples/d17/builtin-profile.disabled.json"
+    path = Path(__file__).resolve().parents[1] / "fixtures/builtin/builtin-profile.disabled.json"
     raw = json.loads(path.read_text(encoding="utf-8"))
     from agentforge.builtin.profiles import (
         BuiltinExecutorProfile,

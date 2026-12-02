@@ -26,7 +26,7 @@ def test_builtin_status_json_passive() -> None:
 def test_builtin_profile_validate_sample() -> None:
     from pathlib import Path
 
-    sample = Path(__file__).resolve().parents[2] / "samples/d17/builtin-profile.disabled.json"
+    sample = Path(__file__).resolve().parents[1] / "fixtures/builtin/builtin-profile.disabled.json"
     runner = CliRunner()
     result = runner.invoke(
         app,

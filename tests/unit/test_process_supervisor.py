@@ -99,11 +99,7 @@ def test_wait_drains_large_stdout_without_false_timeout(tmp_path: Path) -> None:
     argv = [
         sys.executable,
         "-c",
-        (
-            "import sys\n"
-            "sys.stdout.write('x' * (256 * 1024))\n"
-            "sys.stdout.flush()\n"
-        ),
+        ("import sys\nsys.stdout.write('x' * (256 * 1024))\nsys.stdout.flush()\n"),
     ]
     record = supervisor.start(
         ExecutionSpec(

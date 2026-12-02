@@ -1,6 +1,4 @@
 import { test, expect } from '@playwright/test'
-import { mkdir, writeFile } from 'node:fs/promises'
-import { execSync } from 'node:child_process'
 
 const pages = [
   ['01-overview', '/workspace', 'overview'],
@@ -17,29 +15,6 @@ const pages = [
   ['12-settings-system', '/settings/connection', 'settings'],
 ] as const
 
-const runId = process.env.VISUAL_RUN_ID ?? `repair-${new Date().toISOString().slice(0, 10)}`
-
-async function writeEnvironment() {
-  let commit = 'unknown'
-  try { commit = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim() } catch { /* optional */ }
-  await mkdir(`visual/${runId}`, { recursive: true })
-  await writeFile(`visual/${runId}/environment.json`, JSON.stringify({
-    runId,
-    capturedAt: new Date().toISOString(),
-    commit,
-    viewport: { width: 2048, height: 1152, deviceScaleFactor: 1 },
-    locale: 'zh-CN',
-    timezoneId: 'Asia/Shanghai',
-    colorScheme: 'light',
-    reference: true,
-  }, null, 2))
-}
-
-test.beforeAll(async () => {
-  await writeEnvironment()
-  await mkdir(`visual/${runId}/current/2048`, { recursive: true })
-})
-
 for (const [id, route, fixture] of pages) {
   test(id, async ({ page }) => {
     const errors: string[] = []
@@ -55,25 +30,6 @@ for (const [id, route, fixture] of pages) {
     )
     expect(fontsLoaded).toBe(true)
     expect(errors).toEqual([])
-    await mkdir('visual/current', { recursive: true })
-    await page.screenshot({
-      path: `visual/current/${id}.png`,
-      animations: 'disabled',
-      caret: 'hide',
-      fullPage: false,
-    })
-    await page.screenshot({
-      path: `visual/${runId}/current/${id}.png`,
-      animations: 'disabled',
-      caret: 'hide',
-      fullPage: false,
-    })
-    await page.screenshot({
-      path: `visual/${runId}/current/2048/${id}.png`,
-      animations: 'disabled',
-      caret: 'hide',
-      fullPage: false,
-    })
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
     expect(overflow).toBe(false)
   })

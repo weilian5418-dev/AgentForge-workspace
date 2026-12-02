@@ -1,113 +1,84 @@
 # AgentForge
 
-Local multi-agent **task delivery backend**: authorize a project, plan and confirm work, run external agent products in isolated workspaces, freeze candidates, check/review, integrate, and record user acceptance — with durable Postgres state, an Outbox-backed queue, and honest stop/inspect evidence.
+本地多 Agent 任务交付平台。通过工作台、CLI 或 API 完成项目授权、任务规划、执行分工、候选产物检查、集成与验收，使用 PostgreSQL 持久化状态，并通过 Outbox 和队列驱动任务。
 
-Stack: **Python 3.13**, FastAPI, PostgreSQL, Procrastinate, LangGraph (where graphs are used). This repo replaced an earlier TypeScript monorepo; `apps/` / `packages/` / pnpm are not used.
+后端使用 Python 3.13、FastAPI、SQLAlchemy、Procrastinate 和 LangGraph；前端使用 Vue 3、TypeScript 和 Vite。
 
-## What problem it solves
+## 环境要求
 
-Coordinating **more than one** coding agent product on one goal without pretending that process exit, UI “stop”, or a single chat session equals a verified delivery. The platform owns grants, budgets, worktrees, stage gates, and acceptance binding; products remain adapters with explicit `unknown` / `unsupported` capabilities.
+- Python 3.13 和 [uv](https://github.com/astral-sh/uv)。
+- PostgreSQL 16（与 CI 一致），运行前完成建库、角色配置和迁移。
+- 运行工作台时需要 Node.js 22.12+ 和 pnpm。
+- Docker、外部 Agent 产品和模型凭据按功能选配。
 
-## Delivery flow (happy path)
+## 启动后端
 
-```text
-directory grant → project register → run create → propose/plan
-  → assign → decide(approve) → prepare → stage work
-  → stop/inspect (honest) → freeze candidate → check / review
-  → optional directed rework → select-integration → integrate → accept
-```
-
-Prefer the **CLI/API**. UI is optional and not required for the interview demo.
-
-Crash / stop path: inspect execution facts (`childrenRunning`, `writesQuiesced`) before freeze; if unknown, block freeze — do not hardcode success. Outbox dispatch is **at-least-once**; business idempotency limits duplicate effects. External vendor calls are not exactly-once. Git worktrees are not OS isolation.
-
-## Architecture (core)
-
-| Layer | Responsibility |
-| --- | --- |
-| API + CLI | Control plane; `/health` ≠ `/ready` ≠ executable stack |
-| Postgres | Runs, plans, outbox, leases, stages, evidence |
-| Queue worker | Claims outbox / Procrastinate jobs |
-| Adapters | External products + optional builtin (default off) |
-| Runner | Registered profiles + tickets (no arbitrary host shell by default) |
-| ModelGateway | Authorized model calls, grants, budgets; refuses `hardCost` without trusted pricing |
-
-Interview write-ups: [docs/interview/](docs/interview/). Demo sample: [samples/interview_demo/](samples/interview_demo/). Evaluation protocol: [docs/benchmarks/interview-evaluation.md](docs/benchmarks/interview-evaluation.md).
-
-## Quick start
+在仓库根目录执行：
 
 ```powershell
-# From the repository root (Python 3.13 + uv on PATH)
 uv sync --locked
-copy .env.example .env   # or cp on Unix; fill DB URLs when ready
-uv run agentforge init
-uv run agentforge doctor
-uv run agentforge start
+Copy-Item .env.example .env
 ```
 
-Helper wrapper (resolves project `.venv` / `uv` without machine-specific paths):
-
-```powershell
-.\environment\dev.ps1 sync --locked
-.\environment\dev.ps1 run agentforge doctor
-.\environment\dev.ps1 run agentforge start
-```
-
-API default: `http://127.0.0.1:8765`. Only `/api/v1/health` is anonymous.
-
-### Database, roles, migrate, worker
-
-1. Create an isolated Postgres database (never auto-migrate a business DB on start).
-2. Apply login roles: `deploy/postgres/roles.sql` (dev/CI passwords only).
-3. Migrate with **migrator** credentials temporarily:
-
-```powershell
-$env:AGENTFORGE_DATABASE_URL = "postgresql+psycopg://agentforge_migrator:…@127.0.0.1:5432/your_db"
-uv run alembic upgrade head
-```
-
-4. Apply `deploy/postgres/grants.sql` as a privileged role.
-5. Put **api** / **driver** URLs in `.env` (see `.env.example`). Expected Alembic head: `20261115_0030`.
-6. Start API (`agentforge start`) and, when dispatch is needed, a queue worker with the driver URL (`agentforge queue` — see CLI help). Ordinary workers must not receive migrator credentials or the internal signing key.
-
-### Health vs ready vs executable
-
-| Signal | Meaning |
-| --- | --- |
-| `GET /api/v1/health` | Process liveness only |
-| `GET /api/v1/ready` | Admission + DB (+ required components in local/hosted) can accept work |
-| `GET /api/v1/capabilities` | Tooling/component snapshot; not proof products are logged in |
-| `agentforge doctor` | Config diagnosis; does not start services or call models |
-
-API up ≠ database migrated ≠ queue draining ≠ adapters executable.
-
-## Demo (offline vs real)
-
-```powershell
-# Offline fixture — starter must fail; not a dual-product run
-uv run python samples/interview_demo/scripts/expect_starter_failure.py
-```
-
-Real products: follow [samples/interview_demo/README.md](samples/interview_demo/README.md). Label evidence `offline_fixture` vs `real_products`.
-
-## Support boundaries
-
-**In scope for interview demo:** formal CLI delivery loop, stop/inspect honesty, Runner tickets, default-off host terminal, interview sample + eval protocol, isolated Postgres CI.
-
-**Explicit limits:** full product session resume from `--resume` alone; stdio/OAuth MCP; deep sub-agents; claiming exact cash cost when pricing/ledger cannot observe it; treating worktrees as strong sandboxing; production DR certification. Adapter `ProcessSupervisor` keeps live Job/Popen handles in one OS process — keep a **single sticky control worker** for start/stop/inspect of the same `executionRef` (`AGENTFORGE_EXECUTION_SUPERVISOR_SINGLE_WORKER=true` by default).
-
-No real product credentials in CI. Development history D01–D20 lives under `docs/plans/` and `docs/acceptance/` — useful for archaeology, not the visitor entry.
-
-## Configuration
-
-Copy `.env.example` → `.env` (not committed). Prefix `AGENTFORGE_`. `init` writes a local API token under `.agentforge/credentials/`.
+编辑 `.env`，配置数据库连接和本地运行参数。配置示例：
 
 ```dotenv
 AGENTFORGE_DATABASE_URL=postgresql+psycopg://agentforge_api:YOUR_PASSWORD@127.0.0.1:5432/agentforge
 AGENTFORGE_QUEUE_DATABASE_URL=postgresql+psycopg://agentforge_driver:YOUR_PASSWORD@127.0.0.1:5432/agentforge
 ```
 
-## Develop and verify
+首次使用数据库时：
+
+1. 创建项目数据库，使用管理员连接执行 [roles.sql](deploy/postgres/roles.sql)。其中的开发密码须按环境替换。
+2. 在独立终端临时设置 migrator 连接并运行迁移：
+
+   ```powershell
+   $env:AGENTFORGE_DATABASE_URL = "postgresql+psycopg://agentforge_migrator:YOUR_PASSWORD@127.0.0.1:5432/agentforge"
+   uv run alembic upgrade head
+   ```
+
+3. 使用管理员连接在项目数据库执行 [grants.sql](deploy/postgres/grants.sql)。
+4. 关闭迁移终端，在新终端中使用 `.env` 的 API / driver 连接运行服务。当前迁移 head 为 `20261115_0030`。
+
+```powershell
+uv run agentforge init
+uv run agentforge doctor
+uv run agentforge start
+```
+
+API 默认地址为 `http://127.0.0.1:8765`。只有 `/api/v1/health` 允许匿名访问；`init` 生成的本地凭据保存在 `.agentforge/credentials/`。
+
+需要处理队列任务时，另外启动受控 worker：
+
+```powershell
+uv run agentforge components start queue-worker --json
+uv run agentforge components start graph-driver --json
+uv run agentforge components status --json
+```
+
+API 启动不会自动建库或迁移。`/api/v1/health` 表示进程存活，`/api/v1/ready` 表示依赖与准入状态，`/api/v1/capabilities` 提供组件和工具能力快照。
+
+## 启动工作台
+
+```powershell
+cd apps/workbench-vue
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+打开 `http://127.0.0.1:5174/workspace`。Vite 将 `/api/v1` 请求代理至后端，凭据通过本地 handoff 获取并保存在内存中。
+
+Windows 下也可以在安装前后端依赖、配置好数据库后，从仓库根目录执行：
+
+```powershell
+.\scripts\frontend\start-dev.ps1
+```
+
+脚本检查并复用已有服务，缺少服务时启动 API 和工作台；日志写入 `output/integration/services/`。数据库迁移和 worker 单独管理。更多配置见 [前端说明](apps/workbench-vue/README.md)。
+
+## 开发与验证
+
+后端：
 
 ```powershell
 uv run ruff check src tests scripts migrations
@@ -115,20 +86,42 @@ uv run ruff format --check src tests scripts migrations
 uv run mypy src
 uv run pytest -m "not integration"
 uv run agentforge export-contracts
+uv build
 ```
 
-Integration tests run only when `AGENTFORGE_TEST_DATABASE_URL` is set (CI uses an isolated DB). Environment notes: [environment/README.md](environment/README.md).
+集成测试使用独立数据库，仅在设置 `AGENTFORGE_TEST_DATABASE_URL` 后运行。CI 在隔离 PostgreSQL 中检查迁移、角色权限和持久化。
 
-## Layout
+前端：
 
-- `src/agentforge` — service and domain logic
-- `tests` — unit / contract / integration
-- `migrations` — Alembic
-- `schemas` — exported OpenAPI / JSON Schema
-- `deploy/postgres` — roles + grants
-- `samples/` — fixtures and interview demo
-- `docs/interview` — talk track
-- `docs/reviews` — implementation audits (not product specs)
-- `environment` — local sync helper
+```powershell
+cd apps/workbench-vue
+pnpm typecheck
+pnpm test:unit
+pnpm build
+```
 
-Batch history and fix notes: [docs/reviews/](docs/reviews/).
+浏览器测试、设计预览模式和接口类型生成见 [前端说明](apps/workbench-vue/README.md)。
+
+## 目录结构
+
+```text
+apps/workbench-vue/  Vue 工作台、前端测试和静态资源
+src/agentforge/      API、CLI、领域逻辑和运行时
+tests/              后端单元、契约、集成测试与 fixtures
+migrations/         Alembic 数据库迁移
+schemas/            导出的 OpenAPI、JSON Schema 与契约样本
+deploy/postgres/    数据库角色和权限脚本
+scripts/            开发启动、契约导出、CI 与发布辅助脚本
+environment/        本地环境辅助脚本和可选渲染镜像
+docs/operations/    运维流程、受控执行和发布限制
+```
+
+## 运行边界
+
+- Git worktree 用于工作区分离，不提供操作系统级隔离。
+- 外部 Agent、模型和工具服务需要独立授权；内置执行者默认关闭。
+- Outbox 按至少一次投递设计，业务逻辑负责幂等，外部调用不保证恰好一次。
+- 同一 `executionRef` 的启动、停止与检查需要同一个持有进程句柄的控制 worker；默认启用单控制 worker 约束。
+- 进程退出、API 存活或测试通过不等于完整交付验收。发布和恢复仍需相应证据与门禁。
+
+参见 [安装、升级与恢复](docs/operations/lifecycle.md)、[受控执行](docs/operations/controlled-execution.md) 和 [发布准入说明](docs/operations/release-readiness.md)。本地环境辅助命令见 [environment/README.md](environment/README.md)。

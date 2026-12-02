@@ -386,7 +386,11 @@ class ProcessSupervisor:
         if record is None:
             raise ProcessSupervisorError("not_found", "execution_ref not found")
 
-        if execution_ref not in self._live and record.supervisor_pid and record.supervisor_pid != os.getpid():
+        if (
+            execution_ref not in self._live
+            and record.supervisor_pid
+            and record.supervisor_pid != os.getpid()
+        ):
             if _supervisor_pid_alive(record.supervisor_pid) is True:
                 raise ProcessSupervisorError(
                     "owner_elsewhere",

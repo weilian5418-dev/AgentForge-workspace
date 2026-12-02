@@ -10,7 +10,7 @@ from agentforge.templates.migration import (
 )
 from agentforge.templates.yaml_codec import load_strict_document
 
-SAMPLES = Path(__file__).resolve().parents[2] / "samples" / "d15"
+SAMPLES = Path(__file__).resolve().parents[1] / "fixtures" / "templates"
 
 
 def test_detect_versions() -> None:
