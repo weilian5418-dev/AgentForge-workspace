@@ -1,0 +1,34 @@
+schemaVersion: "2"
+name: "Legacy v2 roles"
+parameters: {}
+routingMode: team
+executionProfile: container
+failurePolicy: dependency-aware
+maxRepairRounds: 2
+assignmentsRequired: false
+roles:
+  - id: implementer
+    responsibilities: "implement"
+    requiredCapabilities: [createSession]
+    readScopes: [src/]
+    writeScopes: [src/]
+    independentReview: false
+  - id: reviewer
+    responsibilities: "review"
+    requiredCapabilities: [createSession]
+    readScopes: [src/]
+    writeScopes: []
+    independentReview: true
+stages:
+  - id: fix_stage
+    gatePolicy: stage_atomic
+    requiredReviewRoles: [reviewer]
+    maxRepairRounds: 2
+    dependsOn: []
+workPackages:
+  - id: fix
+    stageId: fix_stage
+    ownerRoleId: implementer
+    objective: "fix something"
+    dependsOn: []
+    outputKinds: [code]

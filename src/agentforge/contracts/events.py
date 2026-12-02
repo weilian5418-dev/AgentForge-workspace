@@ -81,6 +81,8 @@ EventType = Literal[
     "delivery.manifest_invalidated",
     "acceptance.decided",
     "state.invalidated",
+    # D15 template reuse
+    "template.applied",
 ]
 
 
@@ -307,6 +309,16 @@ class StateInvalidatedPublicPayload(ContractModel):
     reason: ShortText = "redacted"
 
 
+class TemplateAppliedPayload(ContractModel):
+    preview_id: OpaqueId
+    application_id: OpaqueId
+    template_version_id: OpaqueId
+    template_content_hash: Sha256Hex
+    plan_version: PlanVersion
+    preview_hash: Sha256Hex
+    actor: ShortText
+
+
 class DriverWaitRegisteredPayload(ContractModel):
     wait_id: OpaqueId
     reason: ShortText
@@ -422,6 +434,7 @@ _PAYLOAD_BY_TYPE: dict[str, type[ContractModel]] = {
     "delivery.manifest_invalidated": DeliveryManifestInvalidatedPayload,
     "acceptance.decided": AcceptanceDecidedPayload,
     "state.invalidated": StateInvalidatedPublicPayload,
+    "template.applied": TemplateAppliedPayload,
 }
 
 

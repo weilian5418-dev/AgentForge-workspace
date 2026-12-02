@@ -125,6 +125,33 @@
       "default": null,
       "title": "Attemptid"
     },
+    "command": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Command"
+    },
+    "createdAt": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Createdat"
+    },
     "expiresAt": {
       "format": "date-time",
       "title": "Expiresat",
@@ -189,6 +216,20 @@
       "title": "Parametersummary",
       "type": "string"
     },
+    "reason": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
     "requestedScope": {
       "anyOf": [
         {
@@ -233,6 +274,20 @@
       "default": null,
       "title": "Runid"
     },
+    "scope": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scope"
+    },
     "stageId": {
       "anyOf": [
         {
@@ -270,6 +325,20 @@
       "minLength": 1,
       "title": "Targetsummary",
       "type": "string"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Title"
     },
     "userDecision": {
       "anyOf": [

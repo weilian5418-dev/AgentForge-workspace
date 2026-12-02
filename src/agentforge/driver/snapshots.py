@@ -42,6 +42,7 @@ class StageSnap:
     waiting_reason: str
     write_access_closed: bool
     required_work_packages: tuple[str, ...] = ()
+    dependencies: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -174,6 +175,7 @@ class SnapshotReader:
                 waiting_reason=s.waiting_reason or "none",
                 write_access_closed=bool(s.write_access_closed),
                 required_work_packages=tuple(s.required_work_packages or []),
+                dependencies=tuple(s.dependencies or []),
             )
             for s in self.session.scalars(
                 select(StageRow).where(

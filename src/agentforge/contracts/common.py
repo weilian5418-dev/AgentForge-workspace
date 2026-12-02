@@ -16,7 +16,7 @@ from pydantic import (
 
 from agentforge.contracts.base import ApiInputModel, ContractModel
 
-SCHEMA_VERSION = "1.5"
+SCHEMA_VERSION = "1.16"
 
 OpaqueId = Annotated[
     str,
@@ -94,7 +94,7 @@ ConfirmationRequestStatus = Literal[
 CheckStatus = Literal["passed", "failed", "blocked", "not_run"]
 FailureClass = Literal["content", "environment", "transient", "permission"]
 RoutingModeDecision = Literal["single", "team", "needs_input", "undecided"]
-ProposalSource = Literal["rules", "model", "auto"]
+ProposalSource = Literal["rules", "model", "auto", "template"]
 
 
 def ensure_utc(value: datetime) -> datetime:

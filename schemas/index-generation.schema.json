@@ -1,0 +1,170 @@
+{
+  "$defs": {
+    "CoverageSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "evidenceStatus": {
+          "default": "not_verified",
+          "enum": [
+            "verified",
+            "not_verified",
+            "not_run",
+            "unavailable",
+            "legacy_incomplete"
+          ],
+          "title": "Evidencestatus",
+          "type": "string"
+        },
+        "matchedFiles": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Matchedfiles",
+          "type": "integer"
+        },
+        "quality": {
+          "enum": [
+            "complete",
+            "partial",
+            "text_only",
+            "excluded",
+            "unavailable"
+          ],
+          "title": "Quality",
+          "type": "string"
+        },
+        "reasonCode": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasoncode"
+        },
+        "scannedFiles": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Scannedfiles",
+          "type": "integer"
+        },
+        "statusSemantics": {
+          "default": "current",
+          "enum": [
+            "current",
+            "legacy"
+          ],
+          "title": "Statussemantics",
+          "type": "string"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "quality"
+      ],
+      "title": "CoverageSummary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "completedAt": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completedat"
+    },
+    "coverage": {
+      "$ref": "#/$defs/CoverageSummary"
+    },
+    "extractorProfileHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Extractorprofilehash",
+      "type": "string"
+    },
+    "generationId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Generationid",
+      "type": "string"
+    },
+    "indexPolicyHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Indexpolicyhash",
+      "type": "string"
+    },
+    "materializationRef": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Materializationref"
+    },
+    "parserProfileHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Parserprofilehash",
+      "type": "string"
+    },
+    "sourceManifestHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sourcemanifesthash",
+      "type": "string"
+    },
+    "sourceSnapshotId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sourcesnapshotid",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "preparing",
+        "building",
+        "ready",
+        "partial",
+        "failed",
+        "superseded",
+        "dropped"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "generationId",
+    "sourceSnapshotId",
+    "sourceManifestHash",
+    "extractorProfileHash",
+    "parserProfileHash",
+    "indexPolicyHash",
+    "status",
+    "coverage"
+  ],
+  "title": "IndexGeneration",
+  "type": "object"
+}

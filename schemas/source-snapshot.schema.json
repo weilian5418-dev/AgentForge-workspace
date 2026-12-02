@@ -1,0 +1,305 @@
+{
+  "$defs": {
+    "SourceFileEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "contentHash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Contenthash",
+          "type": "string"
+        },
+        "fileId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Fileid",
+          "type": "string"
+        },
+        "mediaType": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Mediatype",
+          "type": "string"
+        },
+        "mode": {
+          "default": "100644",
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Mode",
+          "type": "string"
+        },
+        "originRef": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Originref"
+        },
+        "relativePath": {
+          "title": "Relativepath",
+          "type": "string"
+        },
+        "size": {
+          "maximum": 67108864,
+          "minimum": 0,
+          "title": "Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "fileId",
+        "relativePath",
+        "contentHash",
+        "size",
+        "mediaType"
+      ],
+      "title": "SourceFileEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "attemptId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Attemptid"
+    },
+    "baselineId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Baselineid"
+    },
+    "candidateId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Candidateid"
+    },
+    "documentBundleId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Documentbundleid"
+    },
+    "environmentId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Environmentid"
+    },
+    "evidenceStatus": {
+      "default": "not_verified",
+      "enum": [
+        "verified",
+        "not_verified",
+        "not_run",
+        "unavailable",
+        "legacy_incomplete"
+      ],
+      "title": "Evidencestatus",
+      "type": "string"
+    },
+    "executionGeneration": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Executiongeneration"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/SourceFileEntry"
+      },
+      "maxItems": 5000,
+      "title": "Files",
+      "type": "array"
+    },
+    "integrationVersionId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Integrationversionid"
+    },
+    "manifestHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Manifesthash",
+      "type": "string"
+    },
+    "manifestObjectRef": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Manifestobjectref"
+    },
+    "projectId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Projectid",
+      "type": "string"
+    },
+    "readClassification": {
+      "default": "project_internal",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Readclassification",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "snapshotPolicyVersion": {
+      "default": "source-policy-v1",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Snapshotpolicyversion",
+      "type": "string"
+    },
+    "sourceBindingHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sourcebindinghash",
+      "type": "string"
+    },
+    "sourceKind": {
+      "enum": [
+        "baseline",
+        "candidate",
+        "integration",
+        "document_bundle",
+        "upload",
+        "web_snapshot",
+        "workspace_point"
+      ],
+      "title": "Sourcekind",
+      "type": "string"
+    },
+    "sourceSnapshotId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sourcesnapshotid",
+      "type": "string"
+    },
+    "uploadId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Uploadid"
+    },
+    "workspaceId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Workspaceid"
+    }
+  },
+  "required": [
+    "sourceSnapshotId",
+    "sourceKind",
+    "projectId",
+    "manifestHash",
+    "sourceBindingHash"
+  ],
+  "title": "SourceSnapshot",
+  "type": "object"
+}

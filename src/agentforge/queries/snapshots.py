@@ -30,12 +30,20 @@ from agentforge.queries.authorization import (
     QueryAuthError,
     authorize_run_read,
 )
+from agentforge.queries.guidance import assemble_user_guidance
 from agentforge.storage.models import (
     AgentInstanceRow,
+    ApprovalMappingRow,
+    ArtifactCandidateRow,
+    CollaborationMessageRow,
     DriverThreadRow,
     Event,
     EventReplayWindowRow,
     IntegrationSelectionRow,
+    IntegrationVersionRow,
+    Plan,
+    Project,
+    RoleAssignmentRow,
     Run,
     RunDeliveryRow,
     RunWaitRow,
@@ -267,6 +275,192 @@ def build_bounded_snapshot(
     )
     progress = summarize_progress(session, run)
 
+    project_row = session.get(Project, run.project_id)
+    project_payload = {
+        "id": run.project_id,
+        "name": (project_row.display_name if project_row else None) or run.project_id,
+        "branch": None,
+    }
+
+    # Keep the snapshot useful to lightweight clients which render the task
+    # workspace without making a second messages/approvals request.  These are
+    # read-only projections; the immutable collaboration and approval rows
+    # remain the source of truth for mutations and authorization.
+    message_rows = list(
+        session.scalars(
+            select(CollaborationMessageRow)
+            .where(CollaborationMessageRow.run_id == run.id)
+            .order_by(CollaborationMessageRow.created_at.asc())
+            .limit(100)
+        ).all()
+    )
+    ui_messages: list[dict[str, Any]] = []
+    for message in message_rows:
+        payload = message.payload if isinstance(message.payload, dict) else {}
+        sender = str(message.sender_ref or "")
+        if sender.startswith("user:"):
+            kind = "user"
+        elif sender.startswith("platform:") or sender.startswith("coordinator:"):
+            kind = "coordinator"
+        elif sender.startswith("handoff:"):
+            kind = "handoff"
+        else:
+            kind = "agent"
+        body = (
+            payload.get("question")
+            or payload.get("summary")
+            or payload.get("objective")
+            or payload.get("reason")
+            or payload.get("text")
+            or ""
+        )
+        ui_messages.append(
+            {
+                "id": message.id,
+                "kind": kind,
+                "body": str(body),
+                "name": sender,
+                "roleId": message.recipient_refs[0] if message.recipient_refs else None,
+                "type": message.message_type,
+                "createdAt": message.created_at,
+            }
+        )
+
+    # File cards are derived only from the currently selected integration
+    # version.  This avoids showing stale project candidates from another run;
+    # line-level diff counts remain zero until an immutable diff report exists.
+    ui_files: list[dict[str, Any]] = []
+    if delivery is not None and delivery.current_version_id:
+        version = session.get(IntegrationVersionRow, delivery.current_version_id)
+        if version is not None:
+            candidate_ids = [str(value) for value in (version.input_candidate_ids or [])]
+            candidates = []
+            if candidate_ids:
+                candidates = list(
+                    session.scalars(
+                        select(ArtifactCandidateRow).where(
+                            ArtifactCandidateRow.id.in_(candidate_ids)
+                        )
+                    ).all()
+                )
+            seen_paths: set[str] = set()
+            for candidate in sorted(candidates, key=lambda item: item.relative_path):
+                path = str(candidate.relative_path)
+                if path in seen_paths:
+                    continue
+                seen_paths.add(path)
+                suffix = path.rsplit(".", 1)[-1].lower() if "." in path else "text"
+                ui_files.append(
+                    {
+                        "id": candidate.id,
+                        "name": path,
+                        "relativePath": path,
+                        "additions": 0,
+                        "deletions": 0,
+                        "language": suffix,
+                    }
+                )
+            if not ui_files and selection is not None:
+                for binding in selection.source_bindings or []:
+                    if not isinstance(binding, dict):
+                        continue
+                    path = str(binding.get("safeRelativePath") or "")
+                    if not path or path in seen_paths:
+                        continue
+                    seen_paths.add(path)
+                    suffix = path.rsplit(".", 1)[-1].lower() if "." in path else "text"
+                    ui_files.append(
+                        {
+                            "id": str(binding.get("candidateId") or path),
+                            "name": path,
+                            "relativePath": path,
+                            "additions": 0,
+                            "deletions": 0,
+                            "language": suffix,
+                        }
+                    )
+
+    approval_row = session.scalar(
+        select(ApprovalMappingRow)
+        .where(ApprovalMappingRow.run_id == run.id)
+        .order_by(ApprovalMappingRow.created_at.desc())
+        .limit(1)
+    )
+    ui_approval: dict[str, Any] | None = None
+    if approval_row is not None:
+        metadata = approval_row.mapping_json if isinstance(approval_row.mapping_json, dict) else {}
+        target = str(metadata.get("targetSummary") or "")
+        parameters = str(metadata.get("parameterSummary") or approval_row.action)
+        ui_approval = {
+            "id": approval_row.id,
+            "title": approval_row.action,
+            "command": parameters,
+            "reason": target,
+            "scope": str(metadata.get("requestedScope") or ""),
+            "directory": str(metadata.get("workspaceRoot") or ""),
+            "validity": approval_row.status,
+            "time": approval_row.created_at,
+            "status": approval_row.status,
+            "actionDigest": approval_row.action_digest,
+        }
+
+    # Build a small UI projection from the immutable plan and current runtime
+    # facts.  It is intentionally advisory; authorization continues to use the
+    # versioned plan/assignment records above.
+    ui_roles: list[dict[str, Any]] = []
+    ui_dependencies: list[dict[str, Any]] = []
+    if run.plan_version is not None:
+        plan_row = session.get(Plan, (run.id, run.plan_version))
+        if plan_row is not None and plan_row.spec_json:
+            from agentforge.contracts.plans import PlanSpec
+
+            spec = PlanSpec.model_validate(plan_row.spec_json)
+            assignment_rows = list(
+                session.scalars(
+                    select(RoleAssignmentRow).where(
+                        RoleAssignmentRow.run_id == run.id,
+                        RoleAssignmentRow.plan_version == run.plan_version,
+                        RoleAssignmentRow.assignment_version == (run.assignment_version or 1),
+                    )
+                ).all()
+            )
+            assigned = {row.role_id: row.agent_profile_id for row in assignment_rows}
+            role_status_by_id: dict[str, str] = {}
+            for instance in instances:
+                role_status_by_id[instance.role_id] = (
+                    "running"
+                    if instance.activity == "busy"
+                    else "waiting"
+                    if instance.activity in {"waiting_input", "waiting_approval"}
+                    else "completed"
+                    if instance.lifecycle in {"stopped", "closed"}
+                    else "paused"
+                    if instance.lifecycle == "stop_requested"
+                    else "waiting"
+                )
+            for index, role in enumerate(spec.roles):
+                ui_roles.append(
+                    {
+                        "id": role.role_id,
+                        "label": role.role_id,
+                        "harness": assigned.get(role.role_id, "未分配"),
+                        "status": role_status_by_id.get(role.role_id, "waiting"),
+                        "workspace": None,
+                        "x": (index % 3) * 386,
+                        "y": (index // 3) * 134,
+                    }
+                )
+            for package in spec.work_packages:
+                for dependency in package.depends_on:
+                    ui_dependencies.append(
+                        {
+                            "id": f"{dependency}->{package.id}",
+                            "source": dependency,
+                            "target": package.id,
+                            "completed": False,
+                        }
+                    )
+
     overview = RunOverview.model_validate(
         {
             "id": run.id,
@@ -315,6 +509,15 @@ def build_bounded_snapshot(
         status_version=int(run.status_version),
         delivery_revision=delivery_revision,
     )
+    wait_summary = WaitSummary(open_count=len(open_waits), by_reason=by_reason)
+    guidance = assemble_user_guidance(
+        session,
+        run,
+        progress=progress,
+        wait_summary=wait_summary,
+        delivery=delivery_overview,
+        open_waits=open_waits,
+    )
     return RunSnapshot.model_validate(
         {
             "schemaVersion": "1",
@@ -328,14 +531,38 @@ def build_bounded_snapshot(
                 if delivery_overview
                 else None
             ),
-            "waitSummary": WaitSummary(open_count=len(open_waits), by_reason=by_reason).model_dump(
-                mode="json", by_alias=True
-            ),
+            "waitSummary": wait_summary.model_dump(mode="json", by_alias=True),
+            "guidance": guidance.model_dump(mode="json", by_alias=True),
             "latestSequence": latest_sequence,
             "latestEventId": latest_event_id,
             "replayFloorSequence": floor,
             "snapshotToken": token,
             "inventoryRevision": agent_counts.inventory_revision,
+            "id": run.id,
+            "project": project_payload,
+            "goal": run.goal,
+            "status": run.status,
+            "statusLabel": {
+                "preparing": "准备中",
+                "planning": "规划中",
+                "awaiting_confirmation": "等待确认",
+                "queued": "排队中",
+                "running": "执行中",
+                "waiting": "等待处理",
+                "paused": "已暂停",
+                "completed": "已完成",
+                "succeeded": "已完成",
+                "awaiting_acceptance": "等待验收",
+                "blocked": "已阻塞",
+                "failed": "执行失败",
+                "canceled": "已取消",
+                "cancelled": "已取消",
+            }.get(run.status, run.status),
+            "roles": ui_roles,
+            "dependencies": ui_dependencies,
+            "files": ui_files,
+            "messages": ui_messages,
+            "approval": ui_approval,
         }
     )
 

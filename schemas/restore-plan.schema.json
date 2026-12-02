@@ -1,0 +1,135 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorizeRestore": {
+      "default": false,
+      "title": "Authorizerestore",
+      "type": "boolean"
+    },
+    "blockers": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Blockers",
+      "type": "array"
+    },
+    "gateMode": {
+      "default": "blocked",
+      "enum": [
+        "blocked",
+        "restore"
+      ],
+      "title": "Gatemode",
+      "type": "string"
+    },
+    "newDeploymentId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Newdeploymentid"
+    },
+    "newInstallationId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Newinstallationid"
+    },
+    "planHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Planhash",
+      "type": "string"
+    },
+    "planId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Planid",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "sourceSnapshotId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sourcesnapshotid",
+      "type": "string"
+    },
+    "status": {
+      "default": "prepared",
+      "enum": [
+        "prepared",
+        "blocked",
+        "rejected",
+        "applied_partial",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "targetDatabaseUrlFingerprint": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Targetdatabaseurlfingerprint",
+      "type": "string"
+    },
+    "targetEmptyVerified": {
+      "default": false,
+      "title": "Targetemptyverified",
+      "type": "boolean"
+    },
+    "targetPort": {
+      "anyOf": [
+        {
+          "maximum": 65535,
+          "minimum": 1024,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Targetport"
+    },
+    "targetStateDir": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Targetstatedir",
+      "type": "string"
+    }
+  },
+  "required": [
+    "planId",
+    "planHash",
+    "sourceSnapshotId",
+    "targetStateDir",
+    "targetDatabaseUrlFingerprint"
+  ],
+  "title": "RestorePlan",
+  "type": "object"
+}

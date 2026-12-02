@@ -230,6 +230,73 @@ class ProjectFilesystem:
             "mtimeNs": getattr(st, "st_mtime_ns", int(st.st_mtime * 1e9)),
         }
 
+    def write_regular_file(
+        self,
+        relative: str,
+        data: bytes,
+        *,
+        overwrite: bool = False,
+    ) -> str:
+        """Write a regular file under the authorized root.
+
+        Returns ``written``, ``skipped_same``, or ``conflict``.
+        Does not follow symlinks; refuses special files and path escape.
+        """
+        from agentforge.contracts.common import normalize_relative_path
+
+        if len(data) > self.limits.max_file_bytes:
+            raise ProjectFilesystemError("file_too_large", "File exceeds max_file_bytes")
+        try:
+            rel = normalize_relative_path(relative)
+        except ValueError as exc:
+            raise ProjectFilesystemError("invalid_relative_path", str(exc)) from exc
+
+        target = self.resolve_under_root(rel)
+        if target.exists() or target.is_symlink():
+            if target.is_symlink():
+                raise ProjectFilesystemError("symlink_denied", "Refusing to write through symlink")
+            if target.is_dir():
+                raise ProjectFilesystemError("is_directory", "Cannot overwrite a directory")
+            verified = self.reverify_open_target(target)
+            existing = verified.read_bytes()
+            if hashlib.sha256(existing).hexdigest() == hashlib.sha256(data).hexdigest():
+                return "skipped_same"
+            if not overwrite:
+                return "conflict"
+
+        parent = target.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        parent_resolved = parent.resolve(strict=False)
+        try:
+            parent_resolved.relative_to(self.root.resolve(strict=True))
+        except ValueError as exc:
+            raise ProjectFilesystemError("outside_root", "Parent escaped authorized root") from exc
+        self._assert_not_secret(parent_resolved)
+
+        tmp = parent / f".{target.name}.agentforge.tmp"
+        if tmp.exists() or tmp.is_symlink():
+            raise ProjectFilesystemError("tmp_exists", "Temporary write path already exists")
+        try:
+            tmp.write_bytes(data)
+            if tmp.is_symlink():
+                raise ProjectFilesystemError("symlink_denied", "Temp path became a symlink")
+            tmp.replace(target)
+        finally:
+            if tmp.exists() and tmp.is_file() and not tmp.is_symlink():
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+
+        self.reverify_open_target(target)
+        live = compute_directory_identity(self.root)
+        if live != self.directory_identity:
+            raise ProjectFilesystemError(
+                "directory_identity_mismatch",
+                "Directory was replaced during write",
+            )
+        return "written"
+
     def read_file_chunk(self, relative: str, *, offset: int = 0, limit: int = 65_536) -> bytes:
         if limit <= 0 or limit > self.limits.max_file_bytes:
             raise ProjectFilesystemError("read_limit", "Invalid read limit")

@@ -23,7 +23,11 @@ from agentforge.permissions.service import (
     try_consume_once,
 )
 from agentforge.runner.paths import RunnerPathError, resolve_workspace_root
-from agentforge.runner.profiles import get_profile
+from agentforge.runner.profiles import (
+    container_runtime_available,
+    get_profile,
+    validate_container_params,
+)
 from agentforge.runner.quiescence import (
     WorkspaceBusyError,
     assert_stage_write_open,
@@ -89,9 +93,16 @@ class RunnerService:
         self.session = session
 
     def issue(self, body: RunnerTicketIssueRequest) -> RunnerTicket:
+        from agentforge.core.config import Settings
+        from agentforge.operations.gates import GateError, assert_dispatch_allowed
         from agentforge.runtime.control import admits_new_work, read_admission_db
 
-        if not admits_new_work(read_admission_db(self.session)):
+        settings = Settings()
+        try:
+            assert_dispatch_allowed(settings, intent="new_work")
+        except GateError as exc:
+            raise RunnerError("admission_blocked", exc.message) from exc
+        if not admits_new_work(read_admission_db(self.session, settings=settings)):
             raise RunnerError("admission_blocked", "platform admission refuses new runner work")
         try:
             get_profile(body.profile_id)
@@ -239,15 +250,19 @@ class RunnerService:
             raise RunnerError("workspace_frozen", "Workspace is not open for writes")
         spec = get_profile(row.profile_id)
         if spec.docker_required:
-            row.status = "blocked"
-            row.result_json = {
-                "status": "blocked",
-                "detail": "Docker required; host fallback refused",
-            }
-            row.message = "blocked: docker unevidenced"
-            row.updated_at = _now()
-            self.session.flush()
-            return _to_ticket(row)
+            invalid = validate_container_params(dict(row.params_json or {}))
+            available, detail = container_runtime_available() if invalid is None else (False, "")
+            if invalid is not None or not available:
+                row.status = "blocked"
+                row.result_json = invalid or {
+                    "status": "blocked",
+                    "errorCode": "container_unavailable",
+                    "detail": detail,
+                }
+                row.message = "blocked: container preflight failed"
+                row.updated_at = _now()
+                self.session.flush()
+                return _to_ticket(row)
 
         # Feasibility first; only then bind+consume once-grant with this operationId.
         if row.require_effective_approval:
@@ -297,7 +312,7 @@ class RunnerService:
 
         token = uuid.uuid4().hex
         row.status = "running"
-        row.process_ref = f"host:{row.id}"
+        row.process_ref = f"{'docker' if spec.docker_required else 'host'}:{row.id}"
         row.result_json = {"dispatchToken": token, "dispatchStartedAt": _now().isoformat()}
         row.updated_at = _now()
         self.session.flush()
@@ -333,7 +348,10 @@ class RunnerService:
                 "attemptId": row.attempt_id,
                 "generation": row.generation,
                 "finishedAt": _now().isoformat(),
-                "runnerSynchronousOnly": row.status in {"succeeded", "failed"},
+                "runnerSynchronousOnly": (
+                    row.status in {"succeeded", "failed"}
+                    and not get_profile(row.profile_id).docker_required
+                ),
             },
         }
         row.message = f"profile={row.profile_id} status={row.status}"

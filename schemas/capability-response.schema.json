@@ -61,6 +61,21 @@
     "git": {
       "$ref": "#/$defs/DependencyStatus"
     },
+    "hostTerminalCommands": {
+      "default": "disabled",
+      "enum": [
+        "disabled",
+        "loopback_noninteractive"
+      ],
+      "title": "Hostterminalcommands",
+      "type": "string"
+    },
+    "ptyInteractive": {
+      "const": false,
+      "default": false,
+      "title": "Ptyinteractive",
+      "type": "boolean"
+    },
     "runMode": {
       "default": "dev",
       "enum": [
@@ -76,6 +91,12 @@
       "default": "1",
       "title": "Schemaversion",
       "type": "string"
+    },
+    "structuredRunner": {
+      "const": true,
+      "default": true,
+      "title": "Structuredrunner",
+      "type": "boolean"
     },
     "version": {
       "title": "Version",

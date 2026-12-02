@@ -1,0 +1,126 @@
+{
+  "$defs": {
+    "GateFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "detail": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "requirementId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requirementid"
+        },
+        "severity": {
+          "enum": [
+            "blocker",
+            "gap",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "detail"
+      ],
+      "title": "GateFinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "actualReleaseDecisionRecorded": {
+      "default": false,
+      "title": "Actualreleasedecisionrecorded",
+      "type": "boolean"
+    },
+    "candidateId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Candidateid",
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "passed",
+        "needs_fix",
+        "needs_verification",
+        "optional_n_a"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "evaluationId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Evaluationid",
+      "type": "string"
+    },
+    "evidenceSetHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Evidencesethash",
+      "type": "string"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/GateFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "published": {
+      "default": false,
+      "title": "Published",
+      "type": "boolean"
+    },
+    "releaseEligible": {
+      "default": false,
+      "title": "Releaseeligible",
+      "type": "boolean"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "scopeHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Scopehash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "evaluationId",
+    "decision",
+    "candidateId",
+    "scopeHash",
+    "evidenceSetHash"
+  ],
+  "title": "ReleaseGateEvaluation",
+  "type": "object"
+}

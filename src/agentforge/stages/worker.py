@@ -84,6 +84,8 @@ def process_submission(engine: Any, settings: Any, submission_id: Any) -> Any:
             instance = required(s, AgentInstanceRow, attempt.instance_id)
             op = required(s, InstanceOperationRow, opid)
             proof = op.payload_json["stopProof"]
+            if proof.get("writesQuiesced") is not True:
+                return {"status": "blocked", "reason": "stop_unconfirmed"}
             digest = hashlib.sha256(
                 json.dumps(proof, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest()
@@ -123,18 +125,88 @@ def process_submission(engine: Any, settings: Any, submission_id: Any) -> Any:
                                 "writableScope": package.write_scopes[0]
                                 if package.write_scopes
                                 else ".",
-                                "writesQuiesced": True,
+                                "writesQuiesced": proof.get("writesQuiesced") is True,
                                 "checkedAt": proof["checkedAt"],
                             },
                         }
                     )
                 )
+                from agentforge.contracts.documents import DocumentBundle
+                from agentforge.document_artifacts.bundle import (
+                    BundleFileInput,
+                    build_document_bundle,
+                )
+
+                doc_bundle: DocumentBundle | None = None
+                if output.kind in {"markdown", "pptx"}:
+                    try:
+                        doc_bundle = build_document_bundle(
+                            store=store,
+                            project_id=run.project_id,
+                            run_id=run.id,
+                            entry_candidate_id=candidate.candidate_id,
+                            entry_content_hash=candidate.content_hash,
+                            entry_relative_path=output.relative_path,
+                            contract_hash=candidate.contract_hash,
+                            approved_scopes=[output.relative_path],
+                            files=[
+                                BundleFileInput(
+                                    output.relative_path,
+                                    candidate.content_hash,
+                                    (
+                                        "text/markdown"
+                                        if output.kind == "markdown"
+                                        else "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                                    ),
+                                )
+                            ],
+                            authorize_object=lambda _p, h: store.has(h),
+                        )
+                    except Exception:  # noqa: BLE001
+                        doc_bundle = None
+                render_report = None
+                needs_render = output.kind == "pptx" and any(
+                    v.id in {"pptx_render", "pptx_layout"} for v in output.validators
+                )
+                if needs_render:
+                    from agentforge.document_artifacts.persistence import (
+                        persist_render_operation,
+                        persist_render_report,
+                    )
+                    from agentforge.document_artifacts.service import DocumentArtifactService
+
+                    # Heavy render IO — produce evidence then bind via validators (R05).
+                    render_op, render_report = DocumentArtifactService(store).request_and_render(
+                        state_root=settings.state_dir,
+                        candidate_id=candidate.candidate_id,
+                        content_hash=candidate.content_hash,
+                        bundle_hash=None if doc_bundle is None else doc_bundle.bundle_hash,
+                    )
+                    persist_render_operation(s, run_id=run.id, operation=render_op)
+                    persist_render_report(s, store, operation=render_op, report=render_report)
                 for validator in output.validators:
                     # Registry errors are blocked, never replaced with a weaker validator.
+                    # Trusted worker supplies approved plan config; clients cannot override it.
+                    needs_bundle = validator.id in {
+                        "markdown_resources",
+                        "markdown_sources",
+                    }
+                    needs_render_report = validator.id in {"pptx_render", "pptx_layout"}
                     ArtifactService(s, store).verify(
                         VerifyCandidateRequest.model_validate(
-                            {"candidateId": candidate.candidate_id, "validatorId": validator.id}
-                        )
+                            {
+                                "candidateId": candidate.candidate_id,
+                                "validatorId": validator.id,
+                                "validatorVersion": validator.version,
+                            }
+                        ),
+                        validator_config=dict(validator.config or {}),
+                        bundle=doc_bundle if needs_bundle else None,
+                        render_report=render_report if needs_render_report else None,
+                        bundle_hash=None if doc_bundle is None else doc_bundle.bundle_hash,
+                        input_source_versions_hash=(
+                            None if doc_bundle is None else doc_bundle.source_versions_hash
+                        ),
                     )
         cycle = StageService(s, store=store).complete_stop_and_freeze(sub.id)
         # Semantic review requests remain explicit structured tasks. D09 transports them.

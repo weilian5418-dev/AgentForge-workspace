@@ -23,5 +23,65 @@ jobs:
       - run: uv run mypy src
       - run: uv run pytest -m "not integration"
       - run: uv run agentforge export-contracts
+      # Fail if tracked schemas drifted OR new untracked schema files appeared.
       - run: git diff --exit-code -- schemas
+      - name: Fail on untracked schema files
+        shell: bash
+        run: |
+          untracked=$(git ls-files --others --exclude-standard -- schemas || true)
+          if [ -n "$untracked" ]; then
+            echo "Untracked schema files must be committed:"
+            echo "$untracked"
+            exit 1
+          fi
       - run: uv build
+      # Offline job must not be treated as real_database / real_dual_product evidence.
+
+  postgres-integration:
+    name: Isolated PostgreSQL integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      AGENTFORGE_CI_DATABASE: agentforge_ci
+      AGENTFORGE_DATABASE_URL: postgresql+psycopg://agentforge_migrator:agentforge_migrator_ci@127.0.0.1:5432/agentforge_ci
+      AGENTFORGE_TEST_DATABASE_URL: postgresql+psycopg://agentforge_api:agentforge_api_ci@127.0.0.1:5432/agentforge_ci
+      AGENTFORGE_EXPECTED_ALEMBIC_REVISION: "20261115_0030"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Bootstrap roles and isolated database
+        run: bash scripts/ci_pg_bootstrap.sh
+      - name: Migrate to Alembic head
+        run: uv run alembic upgrade head
+      - name: Apply grants
+        run: psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d agentforge_ci -f deploy/postgres/grants.sql
+      - name: Assert revision + outbox reclaim + role privileges
+        run: |
+          uv run pytest -m integration \
+            tests/integration/test_database.py \
+            tests/integration/test_be02_persistence.py \
+            -q --tb=short
+      - name: Offline interview demo still fails closed on starter
+        run: uv run python samples/interview_demo/scripts/expect_starter_failure.py
+      # No product credentials; not real_dual_product evidence.
+

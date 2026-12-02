@@ -1,0 +1,162 @@
+{
+  "kind": "d20_f_smoke",
+  "surfaces": {
+    "scopeId": "scope_364a8f19ceca4344bb65a6d6c80ac779",
+    "scopeHash": "dde30ad58778229ef79e8c78add424ff36ad9e90c0ba03ff2452ec76ffd3bf02",
+    "qaStatusKeys": [
+      "acceptanceReport",
+      "database",
+      "decision",
+      "documentedEnvironmentLag",
+      "engineeringImplemented",
+      "environmentCaughtUpWithSource",
+      "expectedAlembicRevision",
+      "nextSteps",
+      "note",
+      "openGaps",
+      "published",
+      "releaseAdmissionPassed",
+      "releaseEligible",
+      "schemaVersion",
+      "scopeHash",
+      "scopeId",
+      "unitTestsExist"
+    ],
+    "doctorStatus": null,
+    "opsKeys": [
+      "admission",
+      "apiProcessHealthy",
+      "components",
+      "componentsAllReadyOrExternal",
+      "defaults",
+      "fullStackReady",
+      "fullStackReadyNote",
+      "gate",
+      "gateMode",
+      "installation",
+      "nonAsciiPath",
+      "privilege",
+      "restoredEpoch"
+    ],
+    "capacityPlanOk": true
+  },
+  "unsupported": {
+    "nativeApprovalRoundtrip": "unsupported_on_t0_products",
+    "pgRestoreInPlace": "blocked_without_migrator_session",
+    "businessDbMigrate": "not_authorized_f1_f4",
+    "fullFaultInjectionOsKill": "not_authorized_this_slice",
+    "releasePublish": "not_in_scope"
+  },
+  "qaStatusSnippet": {
+    "releaseEligible": false,
+    "decision": "needs_verification",
+    "releaseAdmissionPassed": false,
+    "environmentCaughtUpWithSource": true,
+    "openGaps": [
+      "real_dual_product_t0_native_review_recovery",
+      "authorized_fault_matrix_f01_f20_qf",
+      "isolated_empty_target_restore_rpo_rto",
+      "measured_capacity_goalset",
+      "business_db_migrate_unauthorized"
+    ],
+    "database": {
+      "probed": true,
+      "status": "available",
+      "message": "PostgreSQL connection succeeded; revision 20261115_0030",
+      "matchesExpectedHead": true
+    }
+  },
+  "doctor": {
+    "checks": [
+      {
+        "checkId": "python",
+        "status": "pass",
+        "required": true,
+        "durationMs": 0,
+        "message": "Python 3.13.12",
+        "remediation": "",
+        "checkedAt": "2026-11-15T06:44:49.918678Z"
+      },
+      {
+        "checkId": "config",
+        "status": "pass",
+        "required": true,
+        "durationMs": 0,
+        "message": "mode=dev stateDir=D:\\AgentForge\\.agentforge\\t0 listen=127.0.0.1:8766",
+        "remediation": "",
+        "checkedAt": "2026-11-15T06:44:49.918699Z"
+      },
+      {
+        "checkId": "credentials",
+        "status": "pass",
+        "required": true,
+        "durationMs": 1,
+        "message": "credentials configured source=registry",
+        "remediation": "",
+        "checkedAt": "2026-11-15T06:44:49.918712Z"
+      },
+      {
+        "checkId": "state_dir",
+        "status": "pass",
+        "required": true,
+        "durationMs": 0,
+        "message": "state directory writable",
+        "remediation": "",
+        "checkedAt": "2026-11-15T06:44:49.919735Z"
+      },
+      {
+        "checkId": "git",
+        "status": "pass",
+        "required": false,
+        "durationMs": 15,
+        "message": "git executable found",
+        "remediation": "",
+        "checkedAt": "2026-11-15T06:44:49.920041Z"
+      },
+      {
+        "checkId": "docker_cli",
+        "status": "pass",
+        "required": false,
+        "durationMs": 25,
+        "message": "docker CLI found (daemon not probed in default doctor)",
+        "remediation": "",
+        "checkedAt": "2026-11-15T06:44:49.935990Z"
+      },
+      {
+        "checkId": "database",
+        "status": "pass",
+        "required": false,
+        "durationMs": 2362,
+        "message": "PostgreSQL connection succeeded; revision 20261115_0030",
+        "remediation": "",
+        "checkedAt": "2026-11-15T06:44:47.556265Z"
+      },
+      {
+        "checkId": "runtime_record",
+        "status": "pass",
+        "required": false,
+        "durationMs": 0,
+        "message": "runtime record instanceId=inst_0395a126b2ce4eefab48cd7ca8adc7ea stage=running",
+        "remediation": "",
+        "checkedAt": "2026-11-15T06:44:49.961531Z"
+      },
+      {
+        "checkId": "wait_status_reconciliation",
+        "status": "pass",
+        "required": false,
+        "durationMs": 125,
+        "message": "No pending wait-status reconciliations",
+        "remediation": "",
+        "checkedAt": "2026-11-15T06:44:49.961964Z"
+      }
+    ]
+  },
+  "ops": {
+    "admission": "open",
+    "gateMode": "open",
+    "apiProcessHealthy": true,
+    "fullStackReady": false,
+    "fullStackReadyNote": "API liveness alone is not full-stack readiness; this surface never claims fullStackReady=true"
+  },
+  "note": "CLI-equivalent module surfaces invoked; unsupported listed honestly"
+}

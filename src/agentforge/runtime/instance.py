@@ -75,8 +75,12 @@ def _windows_process_handle(pid: int) -> Any | None:
 
 def _windows_close_handle(handle: Any) -> None:
     import ctypes
+    from ctypes import wintypes
 
-    cast(Any, ctypes).WinDLL("kernel32", use_last_error=True).CloseHandle(handle)
+    close = cast(Any, ctypes).WinDLL("kernel32", use_last_error=True).CloseHandle
+    close.argtypes = [wintypes.HANDLE]
+    close.restype = wintypes.BOOL
+    close(handle)
 
 
 def _windows_process_alive(pid: int) -> bool:
@@ -89,6 +93,8 @@ def _windows_process_alive(pid: int) -> bool:
         return int(cast(Any, ctypes).get_last_error()) == 5
     try:
         kernel32 = cast(Any, ctypes).WinDLL("kernel32", use_last_error=True)
+        kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        kernel32.GetExitCodeProcess.restype = wintypes.BOOL
         code = wintypes.DWORD()
         if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
             return False
@@ -107,6 +113,10 @@ def _windows_process_key(pid: int) -> str | None:
         return None
     try:
         kernel32 = cast(Any, ctypes).WinDLL("kernel32", use_last_error=True)
+        kernel32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [
+            ctypes.POINTER(wintypes.FILETIME)
+        ] * 4
+        kernel32.GetProcessTimes.restype = wintypes.BOOL
         creation = wintypes.FILETIME()
         exit_time = wintypes.FILETIME()
         kernel_time = wintypes.FILETIME()
@@ -173,6 +183,11 @@ def _process_alive(pid: int) -> bool:
     if os.name == "nt":
         return _windows_process_alive(pid)
     return _posix_process_alive(pid)
+
+
+def process_is_alive(pid: int) -> bool:
+    """Platform-aware liveness probe; never send console control events on Windows."""
+    return _process_alive(pid)
 
 
 def read_runtime_record(settings: Settings) -> PlatformInstance | None:
@@ -316,15 +331,23 @@ class InstanceLock:
 
 def matches_managed_process(record: PlatformInstance) -> bool:
     """Require live PID and matching OS process identity — never kill by port alone."""
-    if not record.process_key or record.pid <= 0:
+    return inspect_process_identity(record.pid, record.process_key) is True
+
+
+def inspect_process_identity(pid: int, process_key: str) -> bool | None:
+    """True = same live process, False = absent/replaced, None = cannot verify."""
+    if not process_key or pid <= 0:
+        return None
+    if not _process_alive(pid):
         return False
-    if not _process_alive(record.pid):
-        return False
-    if os.name == "nt":
-        live_key = _windows_process_key(record.pid)
-    else:
-        live_key = _posix_process_key(record.pid)
-    return live_key is not None and live_key == record.process_key
+    try:
+        live_key = current_process_key(pid)
+    except InstanceError:
+        return None
+    if live_key.startswith("posix:"):
+        # A PID-only fallback on platforms without a creation fingerprint is insufficient.
+        return None
+    return live_key == process_key
 
 
 def force_terminate_process(record: PlatformInstance) -> bool:

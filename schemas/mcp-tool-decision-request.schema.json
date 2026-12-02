@@ -1,0 +1,43 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "decision": {
+      "enum": [
+        "approve",
+        "reject"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "expectedActionDigest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Expectedactiondigest",
+      "type": "string"
+    },
+    "expectedStatusVersion": {
+      "minimum": 0,
+      "title": "Expectedstatusversion",
+      "type": "integer"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    }
+  },
+  "required": [
+    "decision",
+    "expectedActionDigest",
+    "expectedStatusVersion"
+  ],
+  "title": "McpToolDecisionRequest",
+  "type": "object"
+}

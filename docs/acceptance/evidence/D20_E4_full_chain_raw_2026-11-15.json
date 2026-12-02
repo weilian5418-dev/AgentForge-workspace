@@ -1,0 +1,237 @@
+{
+  "scopeNote": "T0 full chain batch B; native approval unsupported",
+  "createSession": [
+    {
+      "status": "succeeded",
+      "operationId": "iop_e310c5f522d3"
+    },
+    {
+      "status": "succeeded",
+      "operationId": "iop_5430ae230cd8"
+    }
+  ],
+  "adapterDrive": {
+    "role_writer_a": {
+      "attemptId": "ia_f1eee59cf401",
+      "instanceId": "inst_e1ef9a2c1ec3",
+      "sessionRef": "ccsess_bc2945ec00174f82",
+      "workspaceId": "gwt_005f10299eaf47f8",
+      "wpId": "wp_deliver_a",
+      "roleId": "role_writer_a",
+      "submitStatus": "succeeded",
+      "finalText": "Done. `alpha/add.py` now implements `add(a: int, b: int) -> int` returning `a + b`.",
+      "detail": "claude -p completed"
+    },
+    "role_writer_b": {
+      "attemptId": "ia_655849edd254",
+      "instanceId": "inst_618357628ec1",
+      "sessionRef": "session-cad0aa45-ab72-4fd2-8010-e47787670836",
+      "workspaceId": "gwt_144159cdf14f4613",
+      "wpId": "wp_deliver_b",
+      "roleId": "role_writer_b",
+      "submitStatus": "succeeded",
+      "finalText": "OK",
+      "detail": "headless task completed"
+    }
+  },
+  "stageSubmit": {
+    "stageId": "run_bbc1df5224544bf8bf52:p1:stg_impl",
+    "operationId": "sop_8de1cf64da0245499b44",
+    "submissionHint": {
+      "operationId": "sop_8de1cf64da0245499b44",
+      "status": "accepted",
+      "runId": "run_bbc1df5224544bf8bf52"
+    }
+  },
+  "stopAndFreeze": {
+    "status": "waiting"
+  },
+  "reviewNeedsRevision": {
+    "decision": {
+      "decisionId": "sud_a164129aae894345a45b",
+      "requestId": "user:rc_df3543d213e643fe84db",
+      "stageId": "run_bbc1df5224544bf8bf52:p1:stg_impl",
+      "reviewCycleId": "rc_df3543d213e643fe84db",
+      "candidateSetHash": "549eb070753f14c236a173b764fca763a1b4db8955b86f6b3dd39d404d7b596c",
+      "contractHash": "7ef4bad21af2b3a54daafaca33e12fd8d30f501e5ea1a2e886a7f1d8a61f7eae",
+      "gatePolicyVersion": 1,
+      "decision": "needs_revision",
+      "note": "T0 review: regenerate alpha/add.py with an explicit return a+b body (rework once).",
+      "decidedBy": "user:t0",
+      "decidedAt": "2026-11-15T06:24:38.682056Z"
+    },
+    "evaluation": {
+      "status": "rework",
+      "evaluation": "outcome='rework' reason='user_needs_revision' missing_refs=[] rework_problem_digest='d1feb700d833d62345839c49b8585b51605c8d93396ac269d26477a1d526c8c4' allowed_release_work_package_ids=[]"
+    }
+  },
+  "closeAfterStop": [
+    {
+      "status": "succeeded",
+      "operationId": "iop_5e9265b092d3"
+    },
+    {
+      "status": "succeeded",
+      "operationId": "iop_96afc6d214b9"
+    }
+  ],
+  "acceptRework": {
+    "reworkOrderId": "rw_84043c11b5d24a26800e",
+    "targetRoleId": "role_writer_a",
+    "stageId": "run_bbc1df5224544bf8bf52:p1:stg_impl"
+  },
+  "reopenRoleB": {
+    "instanceId": "inst_618357628ec1",
+    "operationId": "iop_a58d375081b0",
+    "roleId": "role_writer_b"
+  },
+  "createSessionRework": [
+    {
+      "status": "succeeded",
+      "operationId": "iop_c31d4b198a0a4fddb95e"
+    },
+    {
+      "status": "succeeded",
+      "operationId": "iop_a58d375081b0"
+    }
+  ],
+  "adapterDriveRework": {
+    "role_writer_a": {
+      "attemptId": "ia_6672065c43c0",
+      "instanceId": "inst_e1ef9a2c1ec3",
+      "sessionRef": "ccsess_eead3a3002394b91",
+      "workspaceId": "gwt_b3e3d15d2d824e40",
+      "wpId": "wp_deliver_a",
+      "roleId": "role_writer_a",
+      "submitStatus": "succeeded",
+      "finalText": "Implemented `add(a, b) -> a + b` in `alpha/add.py`.",
+      "detail": "claude -p completed"
+    },
+    "role_writer_b": {
+      "attemptId": "ia_4ab26198482e",
+      "instanceId": "inst_618357628ec1",
+      "sessionRef": "session-fbe21034-06b1-49af-a298-88169cba77d7",
+      "workspaceId": "gwt_c3a4b4bbbeca4de8",
+      "wpId": "wp_deliver_b",
+      "roleId": "role_writer_b",
+      "submitStatus": "succeeded",
+      "finalText": "OK. `beta/mul.py` already satisfied the requirement exactly as written (`def mul(a: int, b: int) -> int: return a * b`), so no edit was needed and no other file was touched. Note: I still can't execute anything in this session (the shell-pe",
+      "detail": "headless task completed"
+    }
+  },
+  "stageSubmitRework": {
+    "stageId": "run_bbc1df5224544bf8bf52:p1:stg_impl",
+    "operationId": "sop_2fe5bccc9f054ef29384",
+    "submissionHint": {
+      "operationId": "sop_2fe5bccc9f054ef29384",
+      "status": "accepted",
+      "runId": "run_bbc1df5224544bf8bf52"
+    }
+  },
+  "stopAndFreezeRework": {
+    "status": "waiting"
+  },
+  "userApprove": {
+    "decision": {
+      "decisionId": "sud_6dcc8cf5a6a94d02822e",
+      "requestId": "user:rc_a72c8c0213ea4382b53c",
+      "stageId": "run_bbc1df5224544bf8bf52:p1:stg_impl",
+      "reviewCycleId": "rc_a72c8c0213ea4382b53c",
+      "candidateSetHash": "0b1914fbd569b4d6d2d907c5f6d88de72e565285cb731ec8fa0de29a4df835d1",
+      "contractHash": "7ef4bad21af2b3a54daafaca33e12fd8d30f501e5ea1a2e886a7f1d8a61f7eae",
+      "gatePolicyVersion": 1,
+      "decision": "approve",
+      "note": "T0 user accepts fixed candidate set",
+      "decidedBy": "user:t0",
+      "decidedAt": "2026-11-15T06:25:31.102127Z"
+    },
+    "evaluation": {
+      "gateDecision": "decision_id='gd_96f05a7a1f5245549c93' stage_id='run_bbc1df5224544bf8bf52:p1:stg_impl' review_cycle_id='rc_a72c8c0213ea4382b53c' candidate_set_id='cs_b0995f89cfed4de0a252' candidate_id=None manifest_hash='0b1914fbd569b4d6d2d907c5f6d88de72e565285cb731ec8fa0de29a4df835d1' contract_hash='7ef4bad21af2b3a54daafaca33e12fd8d30f501e5ea1a2e886a7f1d8a61f7eae' gate_policy_version=1 validation_refs=['vrep_4d08c79dc356433a', 'vrep_e63f249a65834d8c'] review_refs=[] user_decision_ref='sud_6dcc8cf5a6a94d02822e' result='released' allowed_consume_work_package_ids=['wp_deliver_a', 'wp_deliver_b'] reason='all_required_satisfied' decided_at=datetime.datetime(2026, 11, 15, 6, 25, 31, 375360, tzinfo=datetime.timezone.utc)"
+    }
+  },
+  "handoff": {
+    "handoffRef": "hof_7ed30069b264",
+    "handoffHash": "b04e0ce0577ecb75b984b5c0e0e58d161d9b08624b9679e9de181ae8ef425756"
+  },
+  "pytestBeforeIntegrate": {
+    "returncode": 0,
+    "stdout": "..                                                                       [100%]\n2 passed in 0.05s\n"
+  },
+  "selection": {
+    "selectionId": "isel_b3c5cc68c4a04a2abede57c057e99958",
+    "selectionHash": "9bee538dbb2689ab81a67274bf97c3051efd2c6c30136222418a81c901fe2725"
+  },
+  "integrate": {
+    "buildId": "ibld_fa292a62ae5543188ceef449d33ff7b5",
+    "status": "succeeded",
+    "versionId": "iver_3fd130eb60e6489499d4310659551baa"
+  },
+  "validation": {
+    "cycleId": "ivc_f8dc46a24c9f44afba573a1d58904c50",
+    "checkId": "icr_bd6c2c54a00845c7bbf1baeae1b78ae9",
+    "outcome": "passed",
+    "detail": "{'collected': 2, 'passedCount': 2, 'failedCount': 0, 'errorCount': 0, 'skippedCount': 0, 'exitCode': 0, 'timedOut': False, 'terminationConfirmed': True, 'treeHash': '43533e4351e0bc1dcedfbca9c8154d6757cad8cdb348b1f42326d91719bfdee8'}"
+  },
+  "manifest": {
+    "manifestHash": "7717449d85f41e93b0af8bbb4fe857a89d0417f039bd8b415bf58626d2daec5b",
+    "revision": 1,
+    "technicalStatus": "passed",
+    "versionId": "iver_3fd130eb60e6489499d4310659551baa",
+    "memberIds": [
+      "src:rel_05685067c29147f6a950",
+      "tree:iver_3fd130eb60e6489499d4310659551baa"
+    ]
+  },
+  "accept": {
+    "decisionId": "acd_7c186670be1a460eb7c5f3f1fecb458b",
+    "runId": "run_bbc1df5224544bf8bf52",
+    "decision": "accept",
+    "integrationVersion": "iver_3fd130eb60e6489499d4310659551baa",
+    "manifestHash": "7717449d85f41e93b0af8bbb4fe857a89d0417f039bd8b415bf58626d2daec5b",
+    "deliveryRevision": 5,
+    "acceptanceStatus": "accepted",
+    "technicalStatus": "passed",
+    "isCurrent": true,
+    "runStatus": "completed",
+    "acceptedMemberIds": [
+      "src:rel_05685067c29147f6a950",
+      "tree:iver_3fd130eb60e6489499d4310659551baa"
+    ],
+    "rejectedMemberIds": [],
+    "undecidedMemberIds": [],
+    "createdAt": "2026-11-15T06:25:47.958871Z"
+  },
+  "runId": "run_bbc1df5224544bf8bf52",
+  "projectId": "proj_7bfa9ac0e1c4421f",
+  "grantId": "grant_37235ff9f9014ae9a725",
+  "workspaces": {
+    "role_writer_a": {
+      "roleId": "role_writer_a",
+      "workspaceId": "gwt_005f10299eaf47f8",
+      "status": "active",
+      "worktreePath": "D:\\AgentForge\\.agentforge\\t0\\git_worktrees\\proj_7bfa9ac0e1c4421f\\gwt_005f10299eaf47f8"
+    },
+    "role_writer_b": {
+      "roleId": "role_writer_b",
+      "workspaceId": "gwt_144159cdf14f4613",
+      "status": "active",
+      "worktreePath": "D:\\AgentForge\\.agentforge\\t0\\git_worktrees\\proj_7bfa9ac0e1c4421f\\gwt_144159cdf14f4613"
+    },
+    "role_writer_a_rework": {
+      "roleId": "role_writer_a",
+      "workspaceId": "gwt_b3e3d15d2d824e40",
+      "status": "active",
+      "worktreePath": "D:\\AgentForge\\.agentforge\\t0\\git_worktrees\\proj_7bfa9ac0e1c4421f\\gwt_b3e3d15d2d824e40"
+    },
+    "role_writer_b_rework": {
+      "roleId": "role_writer_b",
+      "workspaceId": "gwt_c3a4b4bbbeca4de8",
+      "status": "active",
+      "worktreePath": "D:\\AgentForge\\.agentforge\\t0\\git_worktrees\\proj_7bfa9ac0e1c4421f\\gwt_c3a4b4bbbeca4de8"
+    }
+  },
+  "roles": [
+    "role_writer_a",
+    "role_writer_b"
+  ]
+}

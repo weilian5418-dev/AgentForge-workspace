@@ -83,6 +83,31 @@ def test_first_stage_ready_dispatches_when_instance_idle() -> None:
     assert action.work_package_id == "wp_a"
 
 
+def test_root_pending_stage_dispatches_when_deps_empty() -> None:
+    action = choose_next_action(
+        _snap(
+            stages=(StageSnap("stage_a", "pending", "none", False, ("wp_a",), ()),),
+            work_packages=(WorkPackageSnap("wp_a", "stage_a", "role_dev"),),
+            instances=(InstanceSnap("inst_1", "role_dev", "active", "idle", "ws_1", "ns_1"),),
+        )
+    )
+    assert action.kind == "dispatch_ready"
+    assert action.work_package_id == "wp_a"
+
+
+def test_pending_stage_waits_when_upstream_unreleased() -> None:
+    action = choose_next_action(
+        _snap(
+            stages=(StageSnap("stage_b", "pending", "none", False, ("wp_b",), ("stage_a",)),),
+            work_packages=(WorkPackageSnap("wp_b", "stage_b", "role_dev"),),
+            instances=(InstanceSnap("inst_1", "role_dev", "active", "idle", "ws_1", "ns_1"),),
+            releases=(),
+        )
+    )
+    assert action.kind == "register_wait"
+    assert action.wait_reason == "dependency"
+
+
 def test_busy_role_waits_on_capacity() -> None:
     action = choose_next_action(
         _snap(

@@ -1,0 +1,343 @@
+{
+  "$defs": {
+    "CompatibilityVector": {
+      "additionalProperties": false,
+      "description": "Multi-schema version vector — app revision alone is never enough.",
+      "properties": {
+        "adapterEvidenceVersions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Adapterevidenceversions",
+          "type": "object"
+        },
+        "appAlembicRevision": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Appalembicrevision",
+          "type": "string"
+        },
+        "buildId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Buildid"
+        },
+        "builtinEngineVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Builtinengineversion"
+        },
+        "configSchemaVersion": {
+          "default": "1",
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Configschemaversion",
+          "type": "string"
+        },
+        "deploymentEpoch": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Deploymentepoch",
+          "type": "integer"
+        },
+        "graphCheckpointerVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Graphcheckpointerversion"
+        },
+        "indexSchemaVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Indexschemaversion"
+        },
+        "packageVersion": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Packageversion",
+          "type": "string"
+        },
+        "platform": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Platform",
+          "type": "string"
+        },
+        "pythonVersion": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Pythonversion",
+          "type": "string"
+        },
+        "queueSchemaVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Queueschemaversion"
+        },
+        "schemaVersion": {
+          "const": "1",
+          "default": "1",
+          "title": "Schemaversion",
+          "type": "string"
+        },
+        "serdeVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Serdeversion"
+        },
+        "templateFormatVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Templateformatversion"
+        },
+        "ticketProtocolVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ticketprotocolversion"
+        },
+        "toolProtocolVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toolprotocolversion"
+        }
+      },
+      "required": [
+        "packageVersion",
+        "pythonVersion",
+        "platform",
+        "appAlembicRevision"
+      ],
+      "title": "CompatibilityVector",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "candidateId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Candidateid",
+      "type": "string"
+    },
+    "compatibility": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CompatibilityVector"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "fingerprintHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Fingerprinthash",
+      "type": "string"
+    },
+    "frozenAt": {
+      "title": "Frozenat",
+      "type": "string"
+    },
+    "lockfileHash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lockfilehash"
+    },
+    "policyVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Policyversion",
+      "type": "string"
+    },
+    "productEvidence": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Productevidence",
+      "type": "object"
+    },
+    "schemaSetHash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Schemasethash"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "scopeHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Scopehash",
+      "type": "string"
+    },
+    "sourceArchiveHash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sourcearchivehash"
+    },
+    "sourceCommit": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sourcecommit"
+    },
+    "sourceDirty": {
+      "default": false,
+      "title": "Sourcedirty",
+      "type": "boolean"
+    },
+    "suiteHash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Suitehash"
+    },
+    "wheelSha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wheelsha256"
+    }
+  },
+  "required": [
+    "candidateId",
+    "fingerprintHash",
+    "scopeHash",
+    "policyVersion",
+    "frozenAt"
+  ],
+  "title": "CandidateFingerprint",
+  "type": "object"
+}

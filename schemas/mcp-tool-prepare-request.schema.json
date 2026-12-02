@@ -1,0 +1,63 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "arguments": {
+      "additionalProperties": true,
+      "title": "Arguments",
+      "type": "object"
+    },
+    "attemptId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Attemptid"
+    },
+    "expectedAssignmentVersion": {
+      "minimum": 1,
+      "title": "Expectedassignmentversion",
+      "type": "integer"
+    },
+    "expectedPlanVersion": {
+      "minimum": 1,
+      "title": "Expectedplanversion",
+      "type": "integer"
+    },
+    "expectedStatusVersion": {
+      "minimum": 0,
+      "title": "Expectedstatusversion",
+      "type": "integer"
+    },
+    "runId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Runid",
+      "type": "string"
+    },
+    "toolBindingId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Toolbindingid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "runId",
+    "toolBindingId",
+    "expectedPlanVersion",
+    "expectedAssignmentVersion",
+    "expectedStatusVersion"
+  ],
+  "title": "McpToolPrepareRequest",
+  "type": "object"
+}

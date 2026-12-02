@@ -6,6 +6,8 @@ from agentforge.contracts.agents import (
     AgentInstanceListResponse,
     AgentProduct,
     AgentProfile,
+    AgentProfileListResponse,
+    AgentProfileSummary,
     CapabilityCheck,
     CurrentExecutionRef,
     ExecutionEligibility,
@@ -112,8 +114,10 @@ from agentforge.contracts.projects import (
     ProjectInputCreateRequest,
     ProjectInputListResponse,
     ProjectInputResponse,
+    ProjectListResponse,
     ProjectPrecheckSummary,
     ProjectResponse,
+    ProjectSummary,
 )
 from agentforge.contracts.providers import (
     BudgetAccount,
@@ -189,6 +193,16 @@ from agentforge.contracts.templates import (
     TemplateImportResponse,
     TemplateListResponse,
 )
+from agentforge.contracts.tools import (
+    McpCatalogActivateRequest,
+    McpOperationView,
+    McpServerConfigCreateRequest,
+    McpServerListResponse,
+    McpServerSummary,
+    McpToolDecisionRequest,
+    McpToolPrepareRequest,
+    validate_support_matrix,
+)
 from agentforge.contracts.validations import ChecksRerunRequest, ValidationReport
 
 __all__ = [
@@ -204,6 +218,8 @@ __all__ = [
     "AgentInstanceListResponse",
     "AgentProduct",
     "AgentProfile",
+    "AgentProfileSummary",
+    "AgentProfileListResponse",
     "ApiInputModel",
     "ApprovalDecisionRequest",
     "ApprovalListResponse",
@@ -306,6 +322,8 @@ __all__ = [
     "ProjectInputResponse",
     "ProjectPrecheckSummary",
     "ProjectResponse",
+    "ProjectSummary",
+    "ProjectListResponse",
     "TrustPolicy",
     "BudgetAccount",
     "BudgetAccountCreateRequest",
@@ -351,6 +369,14 @@ __all__ = [
     "TemplateImportRequest",
     "TemplateImportResponse",
     "TemplateListResponse",
+    "McpCatalogActivateRequest",
+    "McpOperationView",
+    "McpServerConfigCreateRequest",
+    "McpServerListResponse",
+    "McpServerSummary",
+    "McpToolDecisionRequest",
+    "McpToolPrepareRequest",
+    "validate_support_matrix",
     "ValidationReport",
     "WorkPackage",
     "build_error",

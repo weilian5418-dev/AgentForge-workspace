@@ -254,6 +254,28 @@ class SettlementRecord(ContractModel):
     created_at: UtcDateTime
 
 
+class ModelToolFunctionDef(ContractModel):
+    name: ShortText
+    description: ShortText = Field(max_length=4_096)
+    parameters: dict[str, Any] = Field(default_factory=dict)
+
+
+class ModelToolDef(ContractModel):
+    type: Literal["function"] = "function"
+    function: ModelToolFunctionDef
+
+
+class ModelToolCallFunction(ContractModel):
+    name: ShortText
+    arguments: dict[str, Any] | str = Field(default_factory=dict)
+
+
+class ModelToolCall(ContractModel):
+    id: ShortText
+    type: Literal["function"] = "function"
+    function: ModelToolCallFunction
+
+
 class ModelCallCreateRequest(ApiInputModel):
     provider_id: OpaqueId
     grant_id: OpaqueId
@@ -264,6 +286,10 @@ class ModelCallCreateRequest(ApiInputModel):
     idempotency_key: OpaqueId
     max_output_tokens: int | None = Field(default=None, ge=1, le=128_000, strict=True)
     stream: bool = Field(default=False, strict=True)
+    # D17: structured tool-calling request. Gateway persists tool calls; it never executes them.
+    tools: list[ModelToolDef] = Field(default_factory=list, max_length=32)
+    tool_choice: Literal["none", "auto", "required"] | dict[str, Any] | None = None
+    parallel_tool_calls: bool = Field(default=False, strict=True)
 
 
 class ModelAttempt(ContractModel):
@@ -292,6 +318,9 @@ class ModelCall(ContractModel):
     context_manifest_id: OpaqueId | None = None
     reservation_id: OpaqueId | None = None
     result_text: str | None = Field(default=None, max_length=200_000)
+    result_finish_reason: ShortText | None = None
+    result_tool_calls: list[ModelToolCall] = Field(default_factory=list, max_length=16)
+    structured_result_version: int | None = Field(default=None, ge=1, strict=True)
     error_code: ShortText | None = None
     attempts: list[ModelAttempt] = Field(default_factory=list, max_length=32)
     created_at: UtcDateTime

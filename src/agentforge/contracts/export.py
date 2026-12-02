@@ -7,8 +7,17 @@ from pathlib import Path
 from typing import Any
 
 from agentforge.api.app import create_app
+from agentforge.builtin.contracts import (
+    BuiltinContextManifest,
+    BuiltinInboxReceipt,
+    BuiltinSessionView,
+    BuiltinStepView,
+    ModelCompletionStructured,
+)
+from agentforge.builtin.profiles import BuiltinExecutorProfile
 from agentforge.contracts.agents import (
     AgentInstance,
+    AgentProduct,
     AgentProfile,
     ExecutionEligibility,
     ExecutionRequest,
@@ -24,6 +33,15 @@ from agentforge.contracts.artifacts import (
     DeliveryManifest,
     WorkPackage,
 )
+from agentforge.contracts.backup import (
+    BackupInventory,
+    BackupPolicyView,
+    BackupSnapshotView,
+    DatabaseArchiveView,
+)
+from agentforge.contracts.backup import (
+    WorkspaceSnapshotView as BackupWorkspaceSnapshotView,
+)
 from agentforge.contracts.collaboration import (
     DriverResult,
     DriverStatusResponse,
@@ -38,11 +56,33 @@ from agentforge.contracts.collaboration import (
 from agentforge.contracts.delivery import (
     AcceptanceDecisionRequest,
     AcceptanceResult,
+    DeliveryExportRequest,
+    DeliveryExportResult,
     DeliveryManifestPayload,
     DeliveryManifestView,
     DeliveryPointerView,
 )
+from agentforge.contracts.documents import (
+    DocumentBundle,
+    DocumentCheckOutcome,
+    DocumentFinding,
+    MarkdownRequirements,
+    PptxRequirements,
+    RendererProfile,
+    ResourceRef,
+    SourceRef,
+)
+from agentforge.contracts.drills import RecoveryObjectives, RestoreDrillReport
 from agentforge.contracts.errors import ErrorResponse
+from agentforge.contracts.evaluation import (
+    BenchmarkCase,
+    BenchmarkSuite,
+    CostRecord,
+    EvaluationPlan,
+    EvaluationPreviewRequest,
+    EvaluationStartRequest,
+    TrialRecord,
+)
 from agentforge.contracts.event_stream import (
     EventBatch,
     PublicEventEnvelope,
@@ -50,6 +90,14 @@ from agentforge.contracts.event_stream import (
     SseControlFrame,
 )
 from agentforge.contracts.events import EventEnvelope, event_payload_json_schema
+from agentforge.contracts.evidence import (
+    EvidenceBundleManifest,
+    EvidenceExportRequest,
+    EvidenceExportView,
+    EvidencePage,
+    EvidenceRef,
+    FailureEvidenceView,
+)
 from agentforge.contracts.git_workspaces import (
     CandidateSnapshotRef,
     CaptureDirtySnapshotRequest,
@@ -72,6 +120,13 @@ from agentforge.contracts.integrations import (
     IntegrationVersionView,
     ValidationCycleRequest,
 )
+from agentforge.contracts.lifecycle import (
+    CleanupApplyRequest,
+    CleanupOperationView,
+    CleanupPreviewRequest,
+    CleanupPreviewView,
+    ResourcePinView,
+)
 from agentforge.contracts.messages import (
     CollaborationMessage,
     DeliveryAttempt,
@@ -80,6 +135,15 @@ from agentforge.contracts.messages import (
     NativeEventReceipt,
     ProtocolRequest,
 )
+from agentforge.contracts.observability import (
+    CorrelationContext,
+    CoverageReport,
+    GoalSet,
+    LatencyBoundary,
+    LogEventContract,
+    MeasurementWindow,
+)
+from agentforge.contracts.operations import CompatibilityVector, ReleaseManifest
 from agentforge.contracts.plans import (
     ApprovalSummary,
     AssignmentSet,
@@ -103,12 +167,36 @@ from agentforge.contracts.providers import (
     ProviderCreateRequest,
     ProviderProfile,
 )
+from agentforge.contracts.quality import (
+    CampaignPlan,
+    CandidateFingerprint,
+    ReleaseGateEvaluation,
+    ReleaseScope,
+    VerifiedEvidenceSet,
+)
 from agentforge.contracts.recovery import (
     HandoffManifest,
     RecoveryCase,
     RecoveryCaseListResponse,
     RecoveryDecisionRequest,
     RecoveryReport,
+)
+from agentforge.contracts.restore import (
+    QuarantineItem,
+    RestoredEpochView,
+    RestorePlan,
+    SecretRotationPlan,
+    UpgradePlan,
+)
+from agentforge.contracts.retrieval import (
+    ContextPack,
+    EffectiveReadScope,
+    IndexGeneration,
+    RetrievalSearchRequest,
+    RetrievedSlice,
+    SearchResult,
+    SourceSnapshot,
+    SummaryCard,
 )
 from agentforge.contracts.runs import RunActionRequest, RunCreateRequest, RunSnapshotResponse
 from agentforge.contracts.snapshots import (
@@ -130,14 +218,59 @@ from agentforge.contracts.stages import (
     Stage,
     StageUserDecision,
 )
-from agentforge.contracts.system import CapabilityResponse, HealthResponse, ReadinessResponse
-from agentforge.contracts.templates import TemplateDocument, TemplateImportRequest
+from agentforge.contracts.system import (
+    CapabilityResponse,
+    HealthResponse,
+    ReadinessResponse,
+    UiHandoffBridgeStatus,
+    UiHandoffClaimResponse,
+)
+from agentforge.contracts.templates import (
+    TemplateApplyRequest,
+    TemplateApplyResponse,
+    TemplateDocument,
+    TemplateDocumentV3,
+    TemplateImportRequest,
+    TemplateImportRequestV3,
+    TemplateImportResponseV3,
+    TemplatePreviewRequest,
+    TemplatePreviewResponse,
+    TemplateVersionResponse,
+)
+from agentforge.contracts.tools import (
+    McpCancelRequest,
+    McpCancelResponse,
+    McpCatalogActivateRequest,
+    McpOperationView,
+    McpReconcileRequest,
+    McpReconcileResponse,
+    McpServerConfigCreateRequest,
+    McpServerListResponse,
+    McpToolDecisionRequest,
+    McpToolPrepareRequest,
+)
 from agentforge.contracts.validations import ValidationReport
 from agentforge.core.config import Settings
 
 SCHEMA_MODELS: dict[str, type[Any]] = {
     "artifact-ref.schema.json": ArtifactRef,
     "artifact-contract.schema.json": ArtifactContract,
+    "document-bundle.schema.json": DocumentBundle,
+    "document-finding.schema.json": DocumentFinding,
+    "document-check-outcome.schema.json": DocumentCheckOutcome,
+    "markdown-requirements.schema.json": MarkdownRequirements,
+    "pptx-requirements.schema.json": PptxRequirements,
+    "renderer-profile.schema.json": RendererProfile,
+    "resource-ref.schema.json": ResourceRef,
+    "source-ref.schema.json": SourceRef,
+    "source-snapshot.schema.json": SourceSnapshot,
+    "index-generation.schema.json": IndexGeneration,
+    "effective-read-scope.schema.json": EffectiveReadScope,
+    "retrieval-search-request.schema.json": RetrievalSearchRequest,
+    "search-result.schema.json": SearchResult,
+    "retrieved-slice.schema.json": RetrievedSlice,
+    "context-pack.schema.json": ContextPack,
+    "summary-card.schema.json": SummaryCard,
     "work-package.schema.json": WorkPackage,
     "delivery-manifest.schema.json": DeliveryManifest,
     "acceptance-request.schema.json": AcceptanceRequest,
@@ -184,6 +317,8 @@ SCHEMA_MODELS: dict[str, type[Any]] = {
     "delivery-manifest-payload.schema.json": DeliveryManifestPayload,
     "delivery-manifest-view.schema.json": DeliveryManifestView,
     "delivery-pointer-view.schema.json": DeliveryPointerView,
+    "delivery-export-request.schema.json": DeliveryExportRequest,
+    "delivery-export-result.schema.json": DeliveryExportResult,
     "acceptance-decision-request.schema.json": AcceptanceDecisionRequest,
     "acceptance-result.schema.json": AcceptanceResult,
     "plan-response.schema.json": PlanResponse,
@@ -227,11 +362,81 @@ SCHEMA_MODELS: dict[str, type[Any]] = {
     "native-event-receipt.schema.json": NativeEventReceipt,
     "template-document.schema.json": TemplateDocument,
     "template-import-request.schema.json": TemplateImportRequest,
+    "template-document-v3.schema.json": TemplateDocumentV3,
+    "template-import-request-v3.schema.json": TemplateImportRequestV3,
+    "template-import-response-v3.schema.json": TemplateImportResponseV3,
+    "template-version-response.schema.json": TemplateVersionResponse,
+    "template-preview-request.schema.json": TemplatePreviewRequest,
+    "template-preview-response.schema.json": TemplatePreviewResponse,
+    "template-apply-request.schema.json": TemplateApplyRequest,
+    "template-apply-response.schema.json": TemplateApplyResponse,
+    "mcp-server-config-create-request.schema.json": McpServerConfigCreateRequest,
+    "mcp-server-list-response.schema.json": McpServerListResponse,
+    "mcp-catalog-activate-request.schema.json": McpCatalogActivateRequest,
+    "mcp-tool-prepare-request.schema.json": McpToolPrepareRequest,
+    "mcp-tool-decision-request.schema.json": McpToolDecisionRequest,
+    "mcp-operation-view.schema.json": McpOperationView,
+    "mcp-cancel-request.schema.json": McpCancelRequest,
+    "mcp-cancel-response.schema.json": McpCancelResponse,
+    "mcp-reconcile-request.schema.json": McpReconcileRequest,
+    "mcp-reconcile-response.schema.json": McpReconcileResponse,
+    "agent-product.schema.json": AgentProduct,
+    "builtin-executor-profile.schema.json": BuiltinExecutorProfile,
+    "builtin-session-view.schema.json": BuiltinSessionView,
+    "builtin-step-view.schema.json": BuiltinStepView,
+    "builtin-inbox-receipt.schema.json": BuiltinInboxReceipt,
+    "builtin-context-manifest.schema.json": BuiltinContextManifest,
+    "model-completion-structured.schema.json": ModelCompletionStructured,
+    "correlation-context.schema.json": CorrelationContext,
+    "goal-set.schema.json": GoalSet,
+    "coverage-report.schema.json": CoverageReport,
+    "latency-boundary.schema.json": LatencyBoundary,
+    "measurement-window.schema.json": MeasurementWindow,
+    "log-event.schema.json": LogEventContract,
+    "evidence-ref.schema.json": EvidenceRef,
+    "evidence-page.schema.json": EvidencePage,
+    "failure-evidence-view.schema.json": FailureEvidenceView,
+    "evidence-export-request.schema.json": EvidenceExportRequest,
+    "evidence-bundle-manifest.schema.json": EvidenceBundleManifest,
+    "evidence-export-view.schema.json": EvidenceExportView,
+    "benchmark-case.schema.json": BenchmarkCase,
+    "benchmark-suite.schema.json": BenchmarkSuite,
+    "evaluation-plan.schema.json": EvaluationPlan,
+    "evaluation-preview-request.schema.json": EvaluationPreviewRequest,
+    "evaluation-start-request.schema.json": EvaluationStartRequest,
+    "trial-record.schema.json": TrialRecord,
+    "cost-record.schema.json": CostRecord,
+    "cleanup-preview-request.schema.json": CleanupPreviewRequest,
+    "cleanup-preview-view.schema.json": CleanupPreviewView,
+    "cleanup-apply-request.schema.json": CleanupApplyRequest,
+    "cleanup-operation-view.schema.json": CleanupOperationView,
+    "resource-pin-view.schema.json": ResourcePinView,
+    "release-manifest.schema.json": ReleaseManifest,
+    "compatibility-vector.schema.json": CompatibilityVector,
+    "backup-inventory.schema.json": BackupInventory,
+    "backup-workspace-snapshot-view.schema.json": BackupWorkspaceSnapshotView,
+    "database-archive-view.schema.json": DatabaseArchiveView,
+    "backup-snapshot-view.schema.json": BackupSnapshotView,
+    "backup-policy-view.schema.json": BackupPolicyView,
+    "restore-plan.schema.json": RestorePlan,
+    "restored-epoch-view.schema.json": RestoredEpochView,
+    "quarantine-item.schema.json": QuarantineItem,
+    "upgrade-plan.schema.json": UpgradePlan,
+    "secret-rotation-plan.schema.json": SecretRotationPlan,
+    "recovery-objectives.schema.json": RecoveryObjectives,
+    "restore-drill-report.schema.json": RestoreDrillReport,
+    "release-scope.schema.json": ReleaseScope,
+    "candidate-fingerprint.schema.json": CandidateFingerprint,
+    "verified-evidence-set.schema.json": VerifiedEvidenceSet,
+    "release-gate-evaluation.schema.json": ReleaseGateEvaluation,
+    "campaign-plan.schema.json": CampaignPlan,
     "error-response.schema.json": ErrorResponse,
     "event-envelope.schema.json": EventEnvelope,
     "health-response.schema.json": HealthResponse,
     "readiness-response.schema.json": ReadinessResponse,
     "capability-response.schema.json": CapabilityResponse,
+    "ui-handoff-bridge-status.schema.json": UiHandoffBridgeStatus,
+    "ui-handoff-claim-response.schema.json": UiHandoffClaimResponse,
     "git-capture-dirty-snapshot-request.schema.json": CaptureDirtySnapshotRequest,
     "git-dirty-snapshot-view.schema.json": DirtySnapshotView,
     "git-prepare-worktree-request.schema.json": PrepareWorktreeRequest,

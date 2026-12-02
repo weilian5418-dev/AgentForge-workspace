@@ -715,12 +715,29 @@ class StageService:
             covered = {criterion for validator in required for criterion in validator.criterion_ids}
             if not {c.id for c in output.criteria if c.required} <= covered:
                 all_passed = False
-            if any(v.config for v in required):
-                # Legacy validation reports have no parameter fingerprint: cannot reuse as proof.
-                all_passed = False
             if output.required and not required:
                 all_passed = False
+            from agentforge.contracts.documents import DOCUMENT_VALIDATOR_KEYS
+            from agentforge.document_artifacts.registry import (
+                canonical_config_hash,
+                validate_document_config,
+            )
+
             for validator in required:
+                cfg = dict(validator.config or {})
+                expected_config_hash: str | None
+                if (validator.id, validator.version) in DOCUMENT_VALIDATOR_KEYS:
+                    try:
+                        _canonical, expected_config_hash = validate_document_config(
+                            validator.id, validator.version, cfg
+                        )
+                    except (KeyError, ValueError):
+                        all_passed = False
+                        continue
+                elif cfg:
+                    expected_config_hash = canonical_config_hash(cfg)
+                else:
+                    expected_config_hash = None
                 matching = [
                     r
                     for r in valid
@@ -732,7 +749,21 @@ class StageService:
                     and r.environment_hash == candidate.environment_hash
                     and r.source == "validator_registry"
                     and r.evidence_refs
+                    and (
+                        # Legacy reports without config_hash cannot prove configured validators.
+                        (not validator.config and (getattr(r, "config_hash", None) in {None, ""}))
+                        or (
+                            expected_config_hash is not None
+                            and getattr(r, "config_hash", None) == expected_config_hash
+                        )
+                    )
                 ]
+                if validator.config and not any(
+                    getattr(r, "config_hash", None) == expected_config_hash for r in matching
+                ):
+                    # Configured document validators require fingerprint match — no silent reuse.
+                    all_passed = False
+                    continue
                 if not matching:
                     all_passed = False
                     continue
@@ -855,6 +886,56 @@ class StageService:
             decided_at=_now(),
         )
         self.repo.add_gate_decision(decision)
+        # Code releases need workspaceSnapshotId for D12 selection, but must NOT set
+        # treeHash (coordinator treats treeHash as whole-tree and requires a tree contract).
+        members: list[dict[str, Any]] = []
+        for member in (m for m in cs.members if m["workPackageId"] in allowed):
+            item = dict(member)
+            candidate = self.session.get(ArtifactCandidateRow, member["candidateId"])
+            if (
+                self.store is not None
+                and candidate is not None
+                and str(candidate.kind).lower()
+                in {"code", "source_tree", "full_tree", "workspace_tree", "git_tree"}
+                and not item.get("workspaceSnapshotId")
+                and not item.get("snapshotId")
+            ):
+                workspace = self.session.get(GitWorkspaceRow, candidate.workspace_id)
+                if workspace is not None and workspace.worktree_path:
+                    from pathlib import Path
+
+                    from agentforge.git.snapshot import SnapshotError, store_workspace_snapshot
+                    from agentforge.storage.models import ContentObjectRow, GitWorkspaceSnapshotRow
+
+                    try:
+                        content_hash, manifest_hash, _manifest = store_workspace_snapshot(
+                            self.store, Path(workspace.worktree_path)
+                        )
+                    except SnapshotError:
+                        content_hash = None
+                        manifest_hash = None
+                    if content_hash and self.session.get(ContentObjectRow, content_hash) is None:
+                        self.session.add(
+                            ContentObjectRow(
+                                content_hash=content_hash,
+                                size_bytes=0,
+                                created_at=_now(),
+                            )
+                        )
+                    if content_hash:
+                        snap = GitWorkspaceSnapshotRow(
+                            id=_id("gws"),
+                            workspace_id=workspace.id,
+                            content_hash=content_hash,
+                            manifest_hash=manifest_hash or content_hash,
+                            head_commit=None,
+                            stop_operation_id=candidate.operation_id,
+                            created_at=_now(),
+                        )
+                        self.session.add(snap)
+                        item["workspaceSnapshotId"] = snap.id
+                        item.pop("treeHash", None)
+            members.append(item)
         release = ReleaseRecordRow(
             id=_id("rel"),
             stage_id=stage.id,
@@ -862,7 +943,7 @@ class StageService:
             gate_decision_id=decision.id,
             scope_kind=inp.gate_policy.policy,
             work_package_ids=allowed,
-            candidate_versions=[m for m in cs.members if m["workPackageId"] in allowed],
+            candidate_versions=members,
             shared_interface_still_blocked=False,
             created_at=_now(),
         )

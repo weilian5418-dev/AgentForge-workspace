@@ -1,0 +1,99 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "detail": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
+    },
+    "disposition": {
+      "enum": [
+        "quarantined",
+        "unknown",
+        "observe_only",
+        "requires_new_operation",
+        "blocked"
+      ],
+      "title": "Disposition",
+      "type": "string"
+    },
+    "itemId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Itemid",
+      "type": "string"
+    },
+    "mappedOperationId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mappedoperationid"
+    },
+    "sendDeterministic": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Senddeterministic"
+    },
+    "sourceId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sourceid",
+      "type": "string"
+    },
+    "sourceKind": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Sourcekind",
+      "type": "string"
+    },
+    "sourceStoppedEvidence": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sourcestoppedevidence"
+    }
+  },
+  "required": [
+    "itemId",
+    "sourceKind",
+    "sourceId",
+    "disposition"
+  ],
+  "title": "QuarantineItem",
+  "type": "object"
+}

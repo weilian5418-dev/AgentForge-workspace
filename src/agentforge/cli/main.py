@@ -62,6 +62,26 @@ agent_app = typer.Typer(help="Agent product discovery / profiles (D03)")
 approval_app = typer.Typer(help="Action authorization / native approval (D04)")
 runner_app = typer.Typer(help="Controlled Runner operations (D05)")
 artifact_app = typer.Typer(help="Artifact bus freeze/verify/publish (D06)")
+document_app = typer.Typer(help="Markdown / PPTX document checks (D13)")
+retrieval_app = typer.Typer(help="Versioned retrieval / context helpers (D14)")
+template_app = typer.Typer(help="Collaboration template import / preview / apply (D15)")
+tools_app = typer.Typer(help="MCP tool servers / prepare / decide (D16)")
+builtin_app = typer.Typer(help="Optional platform builtin executor (D17 / BE-13)")
+observability_app = typer.Typer(help="Metrics / alerts / resource admission (D18)")
+alerts_app = typer.Typer(help="Alert list / ack (D18)")
+eval_app = typer.Typer(help="Evaluation plans / reports (D18)")
+capacity_app = typer.Typer(help="Capacity experiment plans (D18)")
+cleanup_app = typer.Typer(help="Cleanup preview / status (D18)")
+release_app = typer.Typer(help="Release manifest inspect (D19)")
+install_app = typer.Typer(help="Ordinary-user install / initialize (D19)")
+components_app = typer.Typer(help="Owned component status / probes (D19)")
+gate_app = typer.Typer(help="Maintenance gate / resume (D19)")
+backup_app = typer.Typer(help="Backup plan / policy preview (D19) — no auto dump")
+restore_app = typer.Typer(help="Isolated restore plan (D19) — no auto pg_restore")
+upgrade_app = typer.Typer(help="Upgrade plan / failed recovery (D19)")
+rotate_app = typer.Typer(help="Secret rotation plan (D19) — no secret material")
+ops_app = typer.Typer(help="Combined ops status / isolated drill (D19)")
+qa_app = typer.Typer(help="Release QA scope / candidate / gate / campaign (D20)")
 git_app = typer.Typer(help="Git worktrees / snapshots / integrate (D07)")
 run_app = typer.Typer(help="Runs / plan propose / confirm (D08)")
 recovery_app = typer.Typer(help="Recovery cases / decisions (D11)")
@@ -75,6 +95,26 @@ app.add_typer(agent_app, name="agent")
 app.add_typer(approval_app, name="approval")
 app.add_typer(runner_app, name="runner")
 app.add_typer(artifact_app, name="artifact")
+app.add_typer(document_app, name="document")
+app.add_typer(retrieval_app, name="retrieval")
+app.add_typer(template_app, name="template")
+app.add_typer(tools_app, name="tools")
+app.add_typer(builtin_app, name="builtin")
+app.add_typer(observability_app, name="observability")
+app.add_typer(alerts_app, name="alerts")
+app.add_typer(eval_app, name="eval")
+app.add_typer(capacity_app, name="capacity")
+app.add_typer(cleanup_app, name="cleanup")
+app.add_typer(release_app, name="release")
+app.add_typer(install_app, name="install")
+app.add_typer(components_app, name="components")
+app.add_typer(gate_app, name="gate")
+app.add_typer(backup_app, name="backup")
+app.add_typer(restore_app, name="restore")
+app.add_typer(upgrade_app, name="upgrade")
+app.add_typer(rotate_app, name="rotate")
+app.add_typer(ops_app, name="ops")
+app.add_typer(qa_app, name="qa")
 app.add_typer(git_app, name="git")
 app.add_typer(run_app, name="run")
 app.add_typer(recovery_app, name="recovery")
@@ -145,12 +185,11 @@ def start(
     if settings.run_mode == "local":
         missing = [
             row["id"]
-            for row in component_status_snapshot("local")
-            if row["state"] == "not_implemented"
-            and row["id"] in {"graph-driver", "queue-worker", "runner"}
+            for row in component_status_snapshot("local", settings=settings)
+            if row["state"] != "running" and row["id"] in {"graph-driver", "queue-worker", "runner"}
         ]
         typer.echo(
-            "local mode components not implemented yet: "
+            "local mode components not verified running: "
             + ", ".join(missing)
             + "; starting control API only is not full-stack readiness",
             err=True,
@@ -169,7 +208,18 @@ def start(
         typer.echo(str(exc), err=True)
         raise typer.Exit(exc.exit_code) from None
 
-    write_admission(settings, "open")
+    from agentforge.operations.gates import start_may_open_admission
+
+    may_open, open_reason = start_may_open_admission(settings)
+    if may_open:
+        write_admission(settings, "open")
+    else:
+        write_admission(settings, "blocked")
+        typer.echo(
+            f"start refused automatic admission=open ({open_reason}); "
+            "control API may run blocked until explicit resume",
+            err=True,
+        )
     record = PlatformInstance(
         instance_id=lock.instance_id,
         pid=__import__("os").getpid(),
@@ -236,7 +286,14 @@ def start(
         write_runtime_record(settings, record)
         lock.release()
         clear_runtime_record(settings)
-        write_admission(settings, "open")
+        # Do not force-open after stop when maintenance/restore gate still blocks.
+        from agentforge.operations.gates import start_may_open_admission
+
+        may_open_after, _reason = start_may_open_admission(settings)
+        if may_open_after:
+            write_admission(settings, "open")
+        else:
+            write_admission(settings, "blocked")
 
 
 @app.command()
@@ -863,11 +920,17 @@ def queue_work(
                     )
             finally:
                 engine.dispose()
-        app_q = open_app(settings)
+        app_q = open_app(settings, async_worker=True)
     except Exception as exc:  # noqa: BLE001
         typer.echo(str(exc), err=True)
         raise typer.Exit(DEPENDENCY_UNAVAILABLE) from None
     try:
+        # psycopg async cannot use Windows ProactorEventLoop.
+        import asyncio
+        import sys
+
+        if sys.platform == "win32":
+            asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
         if once:
             # Single fetch cycle — suitable for supervised ticks / tests.
             app_q.run_worker(
@@ -880,7 +943,11 @@ def queue_work(
                 queues=[CONTROL_QUEUE_NAME, DRIVER_QUEUE_NAME] if control else [DEFAULT_QUEUE_NAME]
             )
     finally:
-        app_q.close()
+        try:
+            app_q.close()
+        except NotImplementedError:
+            # Async connector has no sync close(); worker shutdown already closed the pool.
+            pass
     emit({"status": "stopped"}, as_json=json_out, human="queue worker stopped")
 
 
@@ -1253,6 +1320,220 @@ def artifact_consume_check(
     )
 
 
+@document_app.command("check-markdown")
+def document_check_markdown(
+    path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
+    section: Annotated[list[str] | None, typer.Option("--section", help="Required heading")] = None,
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run markdown_structure@1 against a local file (offline helper; not a gate proof)."""
+    from agentforge.contracts.documents import MarkdownStructureConfig
+    from agentforge.document_artifacts.markdown_checks import check_markdown_structure_config
+
+    data = path.read_bytes()
+    required = section if section else ["概述"]
+    config = MarkdownStructureConfig.model_validate(
+        {
+            "schemaVersion": "1",
+            "requiredSections": required,
+            "allowRawHtml": False,
+        }
+    )
+    outcome = check_markdown_structure_config(data, config, source_path=path.name)
+    payload = outcome.model_dump(mode="json", by_alias=True)
+    emit(payload, as_json=json_out, human=f"status={outcome.status} message={outcome.message}")
+    if outcome.status != "passed":
+        raise typer.Exit(FAILURE)
+
+
+@document_app.command("check-pptx")
+def document_check_pptx(
+    path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run pptx_package@1 and pptx_content@1 against a local PPTX file."""
+    from agentforge.contracts.documents import PptxContentConfig, PptxPackageConfig
+    from agentforge.document_artifacts.pptx_checks import check_pptx_content, check_pptx_package
+
+    data = path.read_bytes()
+    package = check_pptx_package(data, PptxPackageConfig())
+    content = check_pptx_content(data, PptxContentConfig())
+    payload = {
+        "package": package.model_dump(mode="json", by_alias=True),
+        "content": content.model_dump(mode="json", by_alias=True),
+    }
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"package={package.status} content={content.status}",
+    )
+    if package.status != "passed" or content.status != "passed":
+        raise typer.Exit(FAILURE)
+
+
+@document_app.command("renderer-status")
+def document_renderer_status(json_out: bool = typer.Option(False, "--json")) -> None:
+    """Show host LibreOffice/Poppler availability for PPTX render."""
+    from agentforge.document_artifacts.render_profiles import profile_status
+
+    payload = profile_status()
+    emit(payload, as_json=json_out, human=f"status={payload.get('status')}")
+
+
+@retrieval_app.command("check-scope")
+def retrieval_check_scope(
+    path: Annotated[list[str], typer.Option("--path", help="Relative path to test")],
+    scope: Annotated[
+        list[str],
+        typer.Option("--scope", help="file:path or dir:path/ grant"),
+    ],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Offline EffectiveReadScope path check (component match; not a live grant)."""
+    from agentforge.contracts.retrieval import ReadScopeSpec
+    from agentforge.retrieval.actors import resolve_actor
+    from agentforge.retrieval.scopes import path_in_scopes, resolve_effective_read_scope
+
+    specs: list[ReadScopeSpec] = []
+    for raw in scope:
+        if raw.startswith("dir:"):
+            specs.append(ReadScopeSpec(kind="directory", path=raw[4:]))
+        elif raw.startswith("file:"):
+            specs.append(ReadScopeSpec(kind="file", path=raw[5:]))
+        else:
+            # Legacy: exact file only
+            specs.append(ReadScopeSpec(kind="file", path=raw))
+    actor = resolve_actor(actor_kind="user", principal_id="cli_local", project_id="prj_cli")
+    effective = resolve_effective_read_scope(actor=actor, work_package_scopes=specs)
+    rows = [{"path": p, "allowed": path_in_scopes(p, effective.scopes)} for p in path]
+    payload = {"scopeHash": effective.scope_hash, "results": rows}
+    allowed_n = sum(1 for r in rows if r["allowed"])
+    emit(payload, as_json=json_out, human=f"allowed={allowed_n}/{len(rows)}")
+
+
+@retrieval_app.command("exclude-check")
+def retrieval_exclude_check(
+    path: Annotated[str, typer.Argument(help="Relative path")],
+    file: Annotated[
+        Path | None,
+        typer.Option("--file", exists=True, dir_okay=False, readable=True),
+    ] = None,
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Classify path/content under secret-policy-v1 (offline; does not print secret matches)."""
+    from agentforge.retrieval.exclude import classify_file
+
+    content = file.read_bytes() if file is not None else None
+    decision = classify_file(path, size=len(content) if content else None, content=content)
+    payload = {
+        "path": path,
+        "excluded": decision.excluded,
+        "reasonCode": decision.reason_code,
+        "secretPolicyVersion": decision.secret_policy_version,
+    }
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"excluded={decision.excluded} reason={decision.reason_code}",
+    )
+
+
+@retrieval_app.command("symbols")
+def retrieval_symbols(
+    path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Extract Python AST symbols from a local file (offline helper)."""
+    from agentforge.retrieval.symbols import extract_symbols_for_path
+
+    raw = path.read_bytes()
+    result = extract_symbols_for_path(path.name, raw)
+    payload = {
+        "language": result.language,
+        "parseStatus": result.parse_status,
+        "quality": result.quality,
+        "reasonCode": result.reason_code,
+        "symbols": [
+            {
+                "key": s.symbol_key,
+                "name": s.name,
+                "kind": s.kind,
+                "startLine": s.start_line,
+                "endLine": s.end_line,
+            }
+            for s in result.symbols
+        ],
+    }
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"status={result.parse_status} symbols={len(result.symbols)}",
+    )
+
+
+@retrieval_app.command("search-paths")
+def retrieval_search_paths(
+    query: Annotated[str, typer.Option("--query")],
+    path: Annotated[list[str], typer.Option("--path", help="Manifest relative path")],
+    scope: Annotated[list[str], typer.Option("--scope", help="file: or dir: grant")],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Authorized path search over an explicit path list (no host walk)."""
+    import hashlib
+
+    from agentforge.contracts.retrieval import ReadScopeSpec, SourceFileEntry
+    from agentforge.retrieval.actors import resolve_actor
+    from agentforge.retrieval.audit import build_query_audit, redact_for_log
+    from agentforge.retrieval.queries import search_paths
+    from agentforge.retrieval.scopes import resolve_effective_read_scope
+
+    specs: list[ReadScopeSpec] = []
+    for raw in scope:
+        if raw.startswith("dir:"):
+            specs.append(ReadScopeSpec(kind="directory", path=raw[4:]))
+        elif raw.startswith("file:"):
+            specs.append(ReadScopeSpec(kind="file", path=raw[5:]))
+        else:
+            specs.append(ReadScopeSpec(kind="file", path=raw))
+    actor = resolve_actor(actor_kind="user", principal_id="cli_local", project_id="prj_cli")
+    effective = resolve_effective_read_scope(
+        actor=actor,
+        work_package_scopes=specs,
+        allowed_source_snapshot_ids=["rss_cli"],
+    )
+    files = [
+        SourceFileEntry(
+            file_id=f"file_{hashlib.sha256(p.encode()).hexdigest()[:16]}",
+            relative_path=p,
+            content_hash=hashlib.sha256(p.encode()).hexdigest(),
+            size=0,
+            media_type="application/octet-stream",
+        )
+        for p in path
+    ]
+    result = search_paths(scope=effective, files=files, query=query)
+    audit = build_query_audit(
+        operation="search_paths",
+        actor_kind=actor.actor_kind,
+        principal_id=actor.principal_id,
+        project_id=actor.project_id,
+        source_snapshot_id="rss_cli",
+        mode="path",
+        query=query,
+        result_code="ok",
+        authorized_hit_count=result.authorized_hit_count,
+    )
+    payload = {
+        "result": result.model_dump(mode="json", by_alias=True),
+        "audit": redact_for_log(audit.as_dict()),
+    }
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"hits={result.authorized_hit_count}",
+    )
+
+
 def _git_service() -> tuple[Any, Any, Any, Any, Any]:
     from pathlib import Path
 
@@ -1268,6 +1549,444 @@ def _git_service() -> tuple[Any, Any, Any, Any, Any]:
     store = ArtifactStore(Path(settings.state_dir) / "artifact_store")
     state_dir = Path(settings.state_dir)
     return settings, engine, store, state_dir, unit_of_work_connection
+
+
+def _template_api_headers(settings: Settings) -> dict[str, str]:
+    token = read_token(settings)
+    return {"Authorization": f"Bearer {token}"}
+
+
+@template_app.command("list")
+def template_list(json_out: bool = typer.Option(False, "--json")) -> None:
+    """List collaboration template summaries via HTTP."""
+    settings = load_settings()
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=30, trust_env=False) as client:
+            response = client.get("/api/v1/templates", headers=_template_api_headers(settings))
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    emit(payload, as_json=json_out, human=f"templates={len(payload.get('items') or [])}")
+
+
+@template_app.command("inspect")
+def template_inspect(
+    file: Annotated[Path, typer.Option("--file", exists=True, dir_okay=False)],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Parse a local YAML file with the secure codec (no import, no run)."""
+    from agentforge.contracts.templates import TemplateDocumentV3
+    from agentforge.templates.contracts import detect_template_version
+    from agentforge.templates.hashing import compute_template_content_hash
+    from agentforge.templates.yaml_codec import load_strict_document
+
+    raw = file.read_bytes()
+    mapping = load_strict_document(raw)
+    version = detect_template_version(mapping)
+    payload: dict[str, Any] = {"schemaVersion": version, "path": str(file)}
+    if version == "3" and mapping.get("kind") != "template_migration_proposal_v1":
+        doc = TemplateDocumentV3.model_validate(mapping)
+        payload["contentHash"] = compute_template_content_hash(doc)
+        payload["name"] = doc.name
+    emit(payload, as_json=json_out, human=f"schemaVersion={version}")
+
+
+@template_app.command("import")
+def template_import(
+    file: Annotated[Path, typer.Option("--file", exists=True, dir_okay=False)],
+    json_out: bool = typer.Option(False, "--json"),
+    idempotency_key: str | None = typer.Option(None, "--idempotency-key"),
+) -> None:
+    """Import a portable v3 YAML template via HTTP."""
+    settings = load_settings()
+    body = {"yamlText": file.read_text(encoding="utf-8"), "displaySourceName": file.name}
+    headers = _template_api_headers(settings)
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=60, trust_env=False) as client:
+            response = client.post("/api/v1/templates/imports", headers=headers, json=body)
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"template={payload.get('templateId')} version={payload.get('versionNo')}",
+    )
+
+
+@template_app.command("migrate")
+def template_migrate(
+    file: Annotated[Path, typer.Option("--file", exists=True, dir_okay=False)],
+    proposal_out: Annotated[Path | None, typer.Option("--proposal-out")] = None,
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Preview v1/v2 → v3 migration advice (not an executable import)."""
+    settings = load_settings()
+    body = {"yamlText": file.read_text(encoding="utf-8")}
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=60, trust_env=False) as client:
+            response = client.post(
+                "/api/v1/templates/migration-previews",
+                headers=_template_api_headers(settings),
+                json=body,
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    if proposal_out is not None:
+        if proposal_out.exists():
+            typer.echo("Refusing to overwrite existing proposal file", err=True)
+            raise typer.Exit(FAILURE)
+        proposal_out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    gaps = len(payload.get("gaps") or [])
+    emit(payload, as_json=json_out, human=f"migration gaps={gaps}")
+
+
+@template_app.command("preview")
+def template_preview(
+    run_id: Annotated[str, typer.Option("--run")],
+    template_version: Annotated[str, typer.Option("--template-version")],
+    parameters_file: Annotated[Path | None, typer.Option("--parameters-file", exists=True)] = None,
+    expected_status_version: int = typer.Option(1, "--expected-status-version"),
+    expected_plan_version: int | None = typer.Option(None, "--expected-plan-version"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Create a persisted template instantiate preview for a run."""
+    settings = load_settings()
+    parameters: dict[str, Any] = {}
+    if parameters_file is not None:
+        parameters = json.loads(parameters_file.read_text(encoding="utf-8"))
+    body = {
+        "templateVersionId": template_version,
+        "parameters": parameters,
+        "inputBindings": {},
+        "expectedStatusVersion": expected_status_version,
+        "expectedPlanVersion": expected_plan_version,
+    }
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=60, trust_env=False) as client:
+            response = client.post(
+                f"/api/v1/runs/{run_id}/template-previews",
+                headers=_template_api_headers(settings),
+                json=body,
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    emit(
+        payload,
+        as_json=json_out,
+        human=(
+            f"preview={payload.get('previewId')} status={payload.get('compilationStatus')} "
+            f"hash={payload.get('previewHash')}"
+        ),
+    )
+
+
+@template_app.command("apply")
+def template_apply(
+    preview_id: Annotated[str, typer.Option("--preview")],
+    expected_hash: Annotated[str, typer.Option("--expected-hash")],
+    expected_status_version: int = typer.Option(..., "--expected-status-version"),
+    expected_plan_version: int | None = typer.Option(None, "--expected-plan-version"),
+    idempotency_key: str = typer.Option(..., "--idempotency-key"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Apply a valid preview as a proposed plan (still requires assign + confirm)."""
+    settings = load_settings()
+    body = {
+        "expectedPreviewHash": expected_hash,
+        "expectedStatusVersion": expected_status_version,
+        "expectedPlanVersion": expected_plan_version,
+    }
+    headers = _template_api_headers(settings)
+    headers["Idempotency-Key"] = idempotency_key
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=60, trust_env=False) as client:
+            response = client.post(
+                f"/api/v1/template-previews/{preview_id}/apply",
+                headers=headers,
+                json=body,
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    emit(
+        payload,
+        as_json=json_out,
+        human=(
+            f"applied planVersion={payload.get('planVersion')} next={payload.get('nextAction')}"
+        ),
+    )
+
+
+def _tools_api_headers(settings: Settings) -> dict[str, str]:
+    token = read_token(settings)
+    return {"Authorization": f"Bearer {token}"}
+
+
+@tools_app.command("server-register")
+def tools_server_register(
+    config: Annotated[Path, typer.Option("--config", exists=True, dir_okay=False)],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Register a draft MCP server config (no network)."""
+    settings = load_settings()
+    body = json.loads(config.read_text(encoding="utf-8"))
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=30, trust_env=False) as client:
+            response = client.post(
+                "/api/v1/tool-servers",
+                headers=_tools_api_headers(settings),
+                json=body,
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"server={payload.get('serverId')} status={payload.get('status')}",
+    )
+
+
+@tools_app.command("server-probe")
+def tools_server_probe(
+    server: Annotated[str, typer.Option("--server")],
+    expected_config_version: Annotated[int, typer.Option("--expected-config-version")] = 1,
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Enqueue a real probe operation (202 + operationId)."""
+    settings = load_settings()
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=30, trust_env=False) as client:
+            response = client.post(
+                f"/api/v1/tool-servers/{server}/probes",
+                headers=_tools_api_headers(settings),
+                params={"expected_config_version": expected_config_version},
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"operation={payload.get('operationId')} status={payload.get('status')}",
+    )
+
+
+@tools_app.command("catalog-show")
+def tools_catalog_show(
+    server: Annotated[str, typer.Option("--server")],
+    snapshot: Annotated[str, typer.Option("--snapshot")],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Show a fixed catalog snapshot."""
+    settings = load_settings()
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=30, trust_env=False) as client:
+            response = client.get(
+                f"/api/v1/tool-servers/{server}/catalogs/{snapshot}",
+                headers=_tools_api_headers(settings),
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    tools = payload.get("tools") or []
+    emit(payload, as_json=json_out, human=f"tools={len(tools)} hash={payload.get('catalogHash')}")
+
+
+@tools_app.command("call-prepare")
+def tools_call_prepare(
+    run: Annotated[str, typer.Option("--run")],
+    tool_binding: Annotated[str, typer.Option("--tool-binding")],
+    arguments_file: Annotated[Path, typer.Option("--arguments-file", exists=True, dir_okay=False)],
+    expected_plan_version: Annotated[int, typer.Option("--expected-plan-version")] = 1,
+    expected_assignment_version: Annotated[int, typer.Option("--expected-assignment-version")] = 1,
+    expected_status_version: Annotated[int, typer.Option("--expected-status-version")] = 0,
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Prepare a concrete tool call (no external I/O)."""
+    settings = load_settings()
+    arguments = json.loads(arguments_file.read_text(encoding="utf-8"))
+    body = {
+        "runId": run,
+        "toolBindingId": tool_binding,
+        "arguments": arguments,
+        "expectedPlanVersion": expected_plan_version,
+        "expectedAssignmentVersion": expected_assignment_version,
+        "expectedStatusVersion": expected_status_version,
+    }
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=30, trust_env=False) as client:
+            response = client.post(
+                "/api/v1/tool-calls/prepare",
+                headers=_tools_api_headers(settings),
+                json=body,
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"operation={payload.get('operationId')} digest={payload.get('actionDigest')}",
+    )
+
+
+@tools_app.command("call-decide")
+def tools_call_decide(
+    operation: Annotated[str, typer.Option("--operation")],
+    expected_digest: Annotated[str, typer.Option("--expected-digest")],
+    expected_status_version: Annotated[int, typer.Option("--expected-status-version")] = 1,
+    approve: bool = typer.Option(False, "--approve"),
+    reject: bool = typer.Option(False, "--reject"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Approve or reject a prepared tool operation."""
+    if approve == reject:
+        typer.echo("Specify exactly one of --approve or --reject", err=True)
+        raise typer.Exit(FAILURE)
+    settings = load_settings()
+    body = {
+        "decision": "approve" if approve else "reject",
+        "expectedActionDigest": expected_digest,
+        "expectedStatusVersion": expected_status_version,
+    }
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=30, trust_env=False) as client:
+            response = client.post(
+                f"/api/v1/tool-operations/{operation}/decisions",
+                headers=_tools_api_headers(settings),
+                json=body,
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"operation={payload.get('operationId')} status={payload.get('status')}",
+    )
+
+
+@tools_app.command("call-status")
+def tools_call_status(
+    operation: Annotated[str, typer.Option("--operation")],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Show tool operation status."""
+    settings = load_settings()
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=30, trust_env=False) as client:
+            response = client.get(
+                f"/api/v1/tool-operations/{operation}",
+                headers=_tools_api_headers(settings),
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"status={payload.get('status')} result={payload.get('resultAvailable')}",
+    )
+
+
+@tools_app.command("call-cancel")
+def tools_call_cancel(
+    operation: Annotated[str, typer.Option("--operation")],
+    reason: Annotated[str, typer.Option("--reason")] = "user request",
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Request cancel; does not claim remote side effects were rolled back."""
+    settings = load_settings()
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=30, trust_env=False) as client:
+            response = client.post(
+                f"/api/v1/tool-operations/{operation}/cancel",
+                headers=_tools_api_headers(settings),
+                json={"reason": reason},
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"status={payload.get('status')} disposition={payload.get('disposition')}",
+    )
+
+
+@tools_app.command("capabilities")
+def tools_capabilities(json_out: bool = typer.Option(False, "--json")) -> None:
+    """Show honest MCP transport/auth support matrix."""
+    settings = load_settings()
+    try:
+        with httpx.Client(base_url=settings.base_url, timeout=30, trust_env=False) as client:
+            response = client.get(
+                "/api/v1/tool-capabilities",
+                headers=_tools_api_headers(settings),
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except CredentialError:
+        raise typer.Exit(AUTH_FAILURE) from None
+    except httpx.HTTPError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+    stdio = (payload.get("stdio") or {}).get("status")
+    emit(payload, as_json=json_out, human=f"http=supported stdio={stdio}")
 
 
 @git_app.command("prepare")
@@ -1474,6 +2193,12 @@ def run_create(
     project_id: str = typer.Option(..., "--project-id"),
     goal: str = typer.Option(..., "--goal"),
     outputs: str = typer.Option("markdown", "--outputs", help="Comma-separated artifact kinds"),
+    mode: str = typer.Option("auto", "--mode", help="auto|single|team"),
+    execution_profile: str = typer.Option(
+        "container",
+        "--execution-profile",
+        help="container|host_authorized (host_authorized required for host pytest checks)",
+    ),
     idempotency_key: str | None = typer.Option(None, "--idempotency-key"),
     json_out: bool = typer.Option(False, "--json"),
 ) -> None:
@@ -1483,6 +2208,12 @@ def run_create(
 
     _settings, engine, uow_fn = _run_service()
     kinds = [k.strip() for k in outputs.split(",") if k.strip()]
+    if mode not in {"auto", "single", "team"}:
+        typer.echo("Invalid --mode; use auto, single, or team", err=True)
+        raise typer.Exit(CONFIG_ERROR)
+    if execution_profile not in {"container", "host_authorized"}:
+        typer.echo("Invalid --execution-profile; use container or host_authorized", err=True)
+        raise typer.Exit(CONFIG_ERROR)
     try:
         with uow_fn(engine) as uow:
             view = PlanningService(uow.session).create_run(
@@ -1490,7 +2221,9 @@ def run_create(
                     {
                         "projectId": project_id,
                         "goal": goal,
+                        "mode": mode,
                         "outputs": kinds,
+                        "executionProfile": execution_profile,
                         "budget": {},
                         "idempotencyKey": idempotency_key,
                     }
@@ -1868,8 +2601,15 @@ def run_plan(
 def run_assign(
     run_id: str = typer.Option(..., "--run-id"),
     plan_version: int = typer.Option(..., "--plan-version"),
-    role_id: str = typer.Option("role_writer", "--role-id"),
-    profile_id: str = typer.Option(..., "--profile-id"),
+    role_id: str | None = typer.Option(None, "--role-id"),
+    profile_id: str | None = typer.Option(None, "--profile-id"),
+    binding: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--binding",
+            help="roleId=profileId; repeat for multi-role plans (preferred over single --role-id)",
+        ),
+    ] = None,
     json_out: bool = typer.Option(False, "--json"),
 ) -> None:
     """Save a draft assignment set and open a confirmation request when valid."""
@@ -1877,16 +2617,24 @@ def run_assign(
     from agentforge.planning.service import PlanningError, PlanningService
 
     _settings, engine, uow_fn = _run_service()
+    put_items: list[dict[str, str]] = []
+    for raw in binding or []:
+        if "=" not in raw:
+            typer.echo(f"Invalid --binding {raw!r}; expected roleId=profileId", err=True)
+            raise typer.Exit(CONFIG_ERROR)
+        rid, pid = raw.split("=", 1)
+        put_items.append({"roleId": rid.strip(), "agentProfileId": pid.strip()})
+    if not put_items:
+        if not role_id or not profile_id:
+            typer.echo("Provide --binding role=profile and/or --role-id + --profile-id", err=True)
+            raise typer.Exit(CONFIG_ERROR)
+        put_items.append({"roleId": role_id, "agentProfileId": profile_id})
     try:
         with uow_fn(engine) as uow:
             items = PlanningService(uow.session).put_assignments(
                 run_id,
                 plan_version=plan_version,
-                items=[
-                    RoleAssignmentPutItem.model_validate(
-                        {"roleId": role_id, "agentProfileId": profile_id}
-                    )
-                ],
+                items=[RoleAssignmentPutItem.model_validate(x) for x in put_items],
             )
             plan = PlanningService(uow.session).get_plan(run_id)
             payload = {
@@ -2451,3 +3199,921 @@ def stage_rework(
         items = StageService(uow.session).list_rework_orders(stage_id)
         payload = [i.model_dump(mode="json", by_alias=True) for i in items]
     emit(payload, as_json=json_out, human=f"reworkOrders={len(payload)}")
+
+
+@builtin_app.command("status")
+def builtin_status(json_out: bool = typer.Option(False, "--json")) -> None:
+    """Show builtin executor feature flag and disabled optional engines."""
+    from agentforge.adapters.registry import get_adapter
+    from agentforge.builtin.deepagents_bridge import (
+        deep_agents_support_matrix,
+        try_import_create_deep_agent,
+    )
+    from agentforge.builtin.delegates import delegation_policy
+    from agentforge.builtin.profiles import BUILTIN_ADAPTER_ID, is_builtin_enabled
+    from agentforge.builtin.worker import probe_builtin_worker
+
+    settings = load_settings()
+    adapter = get_adapter(BUILTIN_ADAPTER_ID)
+    matrix = adapter.validate_capabilities("builtin_default")
+    payload = {
+        "featureEnabled": is_builtin_enabled(settings),
+        "expectedAlembicRevision": settings.expected_alembic_revision,
+        "adapterId": BUILTIN_ADAPTER_ID,
+        "productKind": "platform_builtin",
+        "countsTowardExternalT0": False,
+        "worker": probe_builtin_worker(settings),
+        "deepAgents": deep_agents_support_matrix(),
+        "deepAgentsPackage": try_import_create_deep_agent(),
+        "delegation": delegation_policy(),
+        "capabilities": matrix.capabilities,
+        "limits": matrix.limits,
+        "note": "Passive status only — no model/tool/worker side effects",
+    }
+    emit(
+        payload,
+        as_json=json_out,
+        human=(
+            f"builtin={'on' if payload['featureEnabled'] else 'off'} "
+            f"deepAgents=disabled delegation=unsupported"
+        ),
+    )
+
+
+@builtin_app.command("profile")
+def builtin_profile(
+    action: Annotated[str, typer.Argument(help="register|validate")],
+    config: Annotated[Path | None, typer.Option("--config", help="builtin-profile.json")] = None,
+    profile_id: str | None = typer.Option(None, "--profile"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Register or passively validate a builtin profile (no model calls)."""
+    from agentforge.builtin.deepagents_bridge import assert_deep_agents_not_enabled
+    from agentforge.builtin.profiles import (
+        BuiltinExecutorProfile,
+        compute_profile_config_hash,
+        default_disabled_profile,
+        framework_fingerprint,
+        validate_builtin_profile,
+    )
+
+    settings = load_settings()
+    if action not in {"register", "validate"}:
+        typer.echo("action must be register|validate", err=True)
+        raise typer.Exit(CONFIG_ERROR)
+
+    if config is not None:
+        raw = json.loads(config.read_text(encoding="utf-8"))
+        if "frameworkFingerprint" not in raw:
+            raw["frameworkFingerprint"] = framework_fingerprint()
+        if "configHash" not in raw:
+            body = {k: v for k, v in raw.items() if k != "configHash"}
+            raw["configHash"] = compute_profile_config_hash(body)
+        if "profileId" not in raw and profile_id:
+            raw["profileId"] = profile_id
+        profile = BuiltinExecutorProfile.model_validate(raw)
+    else:
+        profile = default_disabled_profile(profile_id=profile_id or "builtin_default")
+
+    try:
+        assert_deep_agents_not_enabled(profile)
+        validate_builtin_profile(profile, settings=settings)
+    except (ValueError, Exception) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from exc
+
+    payload = {
+        "action": action,
+        "profile": profile.model_dump(mode="json", by_alias=True),
+        "passive": True,
+        "modelCalled": False,
+        "persisted": False,
+        "detail": (
+            "validate-only: persistence requires an enabled control DB session; "
+            "register currently validates and prints the immutable snapshot"
+            if action == "register"
+            else "profile validated passively"
+        ),
+    }
+    emit(payload, as_json=json_out, human=f"profile={profile.profile_id} ok")
+
+
+@builtin_app.command("session")
+def builtin_session(
+    action: Annotated[str, typer.Argument(help="inspect")],
+    instance_id: str | None = typer.Option(None, "--instance"),
+    session_ref: str | None = typer.Option(None, "--session-ref"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Inspect a durable builtin session (read-only)."""
+    from sqlalchemy import select
+
+    from agentforge.builtin.inspection import inspect_builtin_execution
+    from agentforge.builtin.repository import BuiltinRepository
+    from agentforge.storage.database import create_database_engine
+    from agentforge.storage.models import BuiltinSessionRow
+    from agentforge.storage.uow import unit_of_work_connection
+
+    if action != "inspect":
+        typer.echo("only session inspect is supported", err=True)
+        raise typer.Exit(CONFIG_ERROR)
+    settings = load_settings()
+    if not settings.builtin_executor_enabled:
+        emit(
+            {
+                "status": "unsupported",
+                "detail": "builtin_executor_enabled=false",
+                "instanceId": instance_id,
+                "sessionRef": session_ref,
+            },
+            as_json=json_out,
+            human="builtin feature off",
+        )
+        return
+    engine = create_database_engine(settings)
+    if engine is None:
+        typer.echo("Database not configured", err=True)
+        raise typer.Exit(DEPENDENCY_UNAVAILABLE)
+    with unit_of_work_connection(engine) as uow:
+        repo = BuiltinRepository(uow.session)
+        row = None
+        if session_ref:
+            view = repo.get_current_session(session_ref=session_ref)
+            payload_view = view.model_dump(mode="json", by_alias=True) if view else None
+            inspect = inspect_builtin_execution(repo, session_ref=session_ref) if view else None
+        elif instance_id:
+            row = uow.session.scalar(
+                select(BuiltinSessionRow)
+                .where(BuiltinSessionRow.instance_id == instance_id)
+                .order_by(BuiltinSessionRow.updated_at.desc())
+            )
+            payload_view = None
+            inspect = None
+            if row is not None:
+                view = repo.get_current_session(session_ref=row.session_ref)
+                payload_view = view.model_dump(mode="json", by_alias=True) if view else None
+                inspect = inspect_builtin_execution(repo, session_ref=row.session_ref)
+        else:
+            typer.echo("provide --instance or --session-ref", err=True)
+            raise typer.Exit(CONFIG_ERROR)
+        payload = {
+            "session": payload_view,
+            "inspection": inspect,
+        }
+    emit(payload, as_json=json_out, human="builtin session inspect")
+
+
+@observability_app.command("status")
+def observability_status_cmd(json_out: bool = typer.Option(False, "--json")) -> None:
+    """Show collector cache, draft goals, and resource admission (passive)."""
+    from agentforge.capacity.admission import evaluate_resource_admission
+    from agentforge.observability.collectors import (
+        observability_status,
+        refresh_collector_snapshot,
+    )
+    from agentforge.observability.slis import evaluate_goal_set, reference_goal_set
+
+    settings = load_settings()
+    refresh_collector_snapshot(state_dir=settings.state_dir, force=True)
+    goals = reference_goal_set()
+    payload = {
+        **observability_status(),
+        "goalSetVersion": goals.goal_set_version,
+        "goalEvaluation": evaluate_goal_set(goals, measurements={}),
+        "resourceAdmission": evaluate_resource_admission(settings, intent="status").as_dict(),
+    }
+    emit(payload, as_json=json_out, human="observability status (passive)")
+
+
+@alerts_app.command("list")
+def alerts_list_cmd(json_out: bool = typer.Option(False, "--json")) -> None:
+    from agentforge.observability.alerts import evaluate_alert_rules, list_alerts
+    from agentforge.observability.collectors import refresh_collector_snapshot
+
+    settings = load_settings()
+    refresh_collector_snapshot(state_dir=settings.state_dir, force=True)
+    payload = {"alerts": list_alerts(), "evaluation": evaluate_alert_rules()}
+    emit(payload, as_json=json_out, human=f"alerts={len(payload['alerts'])}")
+
+
+@alerts_app.command("ack")
+def alerts_ack_cmd(
+    fingerprint: Annotated[str, typer.Argument()],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.observability.alerts import ack_alert
+
+    try:
+        payload = ack_alert(fingerprint=fingerprint, actor_ref="user:cli")
+    except KeyError:
+        typer.echo(f"alert not found: {fingerprint}", err=True)
+        raise typer.Exit(FAILURE) from None
+    emit(payload, as_json=json_out, human=f"acked={fingerprint}")
+
+
+@eval_app.command("plan")
+def eval_plan_cmd(
+    case: str | None = typer.Option(None, "--case"),
+    seed: int = typer.Option(17, "--seed"),
+    repeats: int = typer.Option(2, "--repeats"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Freeze an evaluation plan (execute=false, not authorized)."""
+    from agentforge.evaluation.plans import freeze_experiment_plan
+    from agentforge.evaluation.repository import EvaluationRepository
+
+    settings = load_settings()
+    plan = freeze_experiment_plan(
+        case_ids=[case] if case else ["doc-python-fix-v1"],
+        repeats_per_strategy=repeats,
+        schedule_seed=seed,
+    )
+    EvaluationRepository(state_dir=settings.state_dir).save_plan(plan)
+    emit(
+        plan.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"plan={plan.plan_id} trials={plan.planned_trial_count} execute=false",
+    )
+
+
+@eval_app.command("report")
+def eval_report_cmd(
+    plan_id: str = typer.Option(..., "--plan-id"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.evaluation.reports import build_experiment_report
+    from agentforge.evaluation.repository import EvaluationRepository
+
+    settings = load_settings()
+    repo = EvaluationRepository(state_dir=settings.state_dir)
+    plan = repo.get_plan(plan_id)
+    if plan is None:
+        typer.echo(f"plan not found: {plan_id}", err=True)
+        raise typer.Exit(FAILURE)
+    trials = repo.list_trials("exp_" + plan.plan_id.removeprefix("eplan_"))
+    if not trials:
+        trials = repo.list_trials(plan.plan_id)
+    report = build_experiment_report(plan=plan, trials=trials, measured=False)
+    emit(report, as_json=json_out, human=f"planned={report['plannedTrialCount']}")
+
+
+@capacity_app.command("plan")
+def capacity_plan_cmd(
+    layer: str = typer.Option("control_plane", "--layer"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.capacity.environment import capture_environment_manifest
+    from agentforge.capacity.workloads import plan_capacity_experiment
+
+    settings = load_settings()
+    if layer not in {"control_plane", "real_product", "mixed_fault"}:
+        typer.echo("layer must be control_plane|real_product|mixed_fault", err=True)
+        raise typer.Exit(CONFIG_ERROR)
+    plan = plan_capacity_experiment(layer=layer, name=f"{layer}-cli")  # type: ignore[arg-type]
+    payload = {
+        "plan": plan,
+        "environment": capture_environment_manifest(state_dir=settings.state_dir),
+        "execute": False,
+    }
+    emit(payload, as_json=json_out, human=f"capacity layer={layer} execute=false")
+
+
+@cleanup_app.command("preview")
+def cleanup_preview_cmd(json_out: bool = typer.Option(False, "--json")) -> None:
+    """Read-only cleanup preview — does not mark candidates or delete files."""
+    from agentforge.lifecycle.planner import preview_cleanup
+    from agentforge.lifecycle.repository import LifecycleRepository
+    from agentforge.queries.authorization import api_principal
+    from agentforge.storage.database import create_database_engine
+    from agentforge.storage.uow import unit_of_work_connection
+
+    settings = load_settings()
+    engine = create_database_engine(settings)
+    principal = api_principal(actor_ref="user:cli")
+    if engine is None:
+        preview = preview_cleanup(None, principal)
+    else:
+        with unit_of_work_connection(engine) as uow:
+            preview = preview_cleanup(uow.session, principal)
+    LifecycleRepository(state_dir=settings.state_dir).save_preview(preview)
+    emit(
+        preview.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=(
+            f"preview={preview.preview_id} coverage={preview.reference_coverage} "
+            f"mutated={preview.candidate_state_mutated} physical={preview.physical_delete_allowed}"
+        ),
+    )
+
+
+@cleanup_app.command("status")
+def cleanup_status_cmd(
+    operation_id: str = typer.Option(..., "--operation-id"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.lifecycle.repository import LifecycleRepository
+
+    settings = load_settings()
+    op = LifecycleRepository(state_dir=settings.state_dir).get_operation(operation_id)
+    if op is None:
+        typer.echo(f"operation not found: {operation_id}", err=True)
+        raise typer.Exit(FAILURE)
+    emit(op.model_dump(mode="json", by_alias=True), as_json=json_out, human=op.status)
+
+
+@release_app.command("inspect")
+def release_inspect(
+    manifest: Annotated[Path, typer.Option("--manifest", exists=True, dir_okay=False)],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    import json as _json
+
+    from agentforge.operations.compatibility import (
+        capture_version_vector,
+        evaluate_compatibility,
+    )
+    from agentforge.operations.releases import ReleaseError, validate_release_manifest
+
+    try:
+        data = _json.loads(manifest.read_text(encoding="utf-8"))
+        parsed = validate_release_manifest(data)
+    except (ReleaseError, ValueError, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(FAILURE) from None
+    actual = capture_version_vector(package_version=parsed.package_version)
+    report = evaluate_compatibility(required=parsed, actual=actual)
+    payload = {
+        "manifest": parsed.model_dump(mode="json", by_alias=True),
+        "compatibility": report.model_dump(mode="json", by_alias=True),
+    }
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"release={parsed.release_id} decision={report.decision}",
+    )
+
+
+@install_app.command("plan")
+def install_plan(
+    target: Annotated[Path, typer.Option("--target")],
+    manifest: Annotated[Path | None, typer.Option("--manifest")] = None,
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    import json as _json
+
+    from agentforge.operations.preflight import prepare_install
+
+    release = None
+    if manifest is not None:
+        release = _json.loads(manifest.read_text(encoding="utf-8"))
+    result = prepare_install(target_state_dir=target, release=release)
+    emit(
+        result.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"ok={result.ok} blockers={len(result.blockers)}",
+    )
+    if not result.ok:
+        raise typer.Exit(FAILURE)
+
+
+@install_app.command("initialize")
+def install_initialize(
+    target: Annotated[Path, typer.Option("--target")],
+    release_id: str | None = typer.Option(None, "--release-id"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.operations.install import initialize_installation
+    from agentforge.operations.releases import ReleaseError
+
+    try:
+        anchor = initialize_installation(state_dir=target, release_id=release_id)
+    except ReleaseError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(FAILURE) from None
+    emit(
+        anchor.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"installation={anchor.installation_id} (gate starts blocked)",
+    )
+
+
+@components_app.command("status")
+def components_status(
+    mode: str = typer.Option("dev", "--mode"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.runtime.health import health_snapshot, worker_identities
+
+    settings = load_settings()
+    rows = health_snapshot(mode, settings=settings)
+    identities = {
+        name: worker_identities(settings, name) for name in ("graph-driver", "queue-worker")
+    }
+    emit(
+        {"components": rows, "workerIdentities": identities},
+        as_json=json_out,
+        human=f"components={len(rows)}",
+    )
+
+
+@components_app.command("start")
+def components_start(
+    component: Annotated[str, typer.Argument(help="queue-worker|graph-driver")],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.runtime.supervisor import SupervisorError, start_owned_component
+
+    settings = load_settings()
+    try:
+        result = start_owned_component(component, mode=settings.run_mode, settings=settings)
+    except SupervisorError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(FAILURE) from None
+    emit(result, as_json=json_out, human=str(result["detail"]))
+
+
+@components_app.command("stop")
+def components_stop(
+    component: Annotated[str, typer.Argument(help="queue-worker|graph-driver")],
+    registration_id: Annotated[str, typer.Option("--registration-id")],
+    process_key: Annotated[str, typer.Option("--process-key")],
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.runtime.supervisor import SupervisorError, stop_owned_component
+
+    try:
+        result = stop_owned_component(
+            component,
+            settings=load_settings(),
+            identity={"registrationId": registration_id, "processKey": process_key},
+        )
+    except SupervisorError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(FAILURE) from None
+    emit(result, as_json=json_out, human=str(result["detail"]))
+
+
+@gate_app.command("status")
+def gate_status(json_out: bool = typer.Option(False, "--json")) -> None:
+    from agentforge.operations.gates import effective_gate_mode, load_maintenance_gate
+
+    settings = load_settings()
+    gate = load_maintenance_gate(settings)
+    payload = {
+        "effectiveMode": effective_gate_mode(settings),
+        "gate": None if gate is None else gate.model_dump(mode="json", by_alias=True),
+    }
+    emit(
+        payload,
+        as_json=json_out,
+        human=f"gate={payload['effectiveMode']}",
+    )
+
+
+@gate_app.command("resume")
+def gate_resume(
+    actor: str = typer.Option(..., "--actor"),
+    acknowledge_risks: bool = typer.Option(False, "--acknowledge-risks"),
+    verified: bool = typer.Option(False, "--verified"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.operations.gates import GateError, resume_after_verified_maintenance
+
+    settings = load_settings()
+    try:
+        gate = resume_after_verified_maintenance(
+            settings,
+            actor_ref=actor,
+            acknowledge_risks=acknowledge_risks,
+            verified=verified,
+        )
+    except GateError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(FAILURE) from None
+    emit(
+        gate.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"gate={gate.mode}",
+    )
+
+
+@backup_app.command("plan")
+def backup_plan(
+    authorize_dump: bool = typer.Option(False, "--authorize-dump"),
+    authorize_upload: bool = typer.Option(False, "--authorize-upload"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.operations.backup import plan_backup_snapshot
+
+    plan = plan_backup_snapshot(
+        authorize_database_dump=authorize_dump,
+        authorize_external_upload=authorize_upload,
+    )
+    emit(plan, as_json=json_out, human=f"ok={plan['ok']} blockers={plan['blockers']}")
+    if not plan["ok"]:
+        raise typer.Exit(FAILURE)
+
+
+@backup_app.command("policy")
+def backup_policy_cmd(
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.operations.backup_policy import plan_backup_policy
+
+    policy = plan_backup_policy()
+    emit(
+        policy.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=(
+            f"policy={policy.policy_id} scheduleAuthorized={policy.schedule_authorized} "
+            f"daily={policy.daily_enabled}"
+        ),
+    )
+
+
+@restore_app.command("plan")
+def restore_plan_cmd(
+    target: Annotated[Path, typer.Option("--target")],
+    source_snapshot: str = typer.Option(..., "--source-snapshot"),
+    database_url: str = typer.Option(..., "--database-url"),
+    authorize: bool = typer.Option(False, "--authorize-restore"),
+    empty_database_attested: bool = typer.Option(False, "--empty-database-attested"),
+    output: Annotated[Path | None, typer.Option("--output")] = None,
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.operations.restore import RestoreError, prepare_restore_plan
+
+    try:
+        plan = prepare_restore_plan(
+            source_snapshot_id=source_snapshot,
+            target_state_dir=target,
+            target_database_url=database_url,
+            authorize_restore=authorize,
+            empty_database_attested=empty_database_attested,
+        )
+    except RestoreError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(FAILURE) from None
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(plan.model_dump_json(by_alias=True, indent=2) + "\n", encoding="utf-8")
+    emit(
+        plan.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"plan={plan.plan_id} status={plan.status} blockers={len(plan.blockers)}",
+    )
+    if plan.status != "prepared":
+        raise typer.Exit(FAILURE)
+
+
+@restore_app.command("database")
+def restore_database_cmd(
+    plan_file: Annotated[Path, typer.Option("--plan-file", exists=True, dir_okay=False)],
+    archive: Annotated[Path, typer.Option("--archive", exists=True, dir_okay=False)],
+    plan_hash: str = typer.Option(..., "--plan-hash"),
+    authorize: bool = typer.Option(False, "--authorize-restore"),
+    execute: bool = typer.Option(False, "--execute"),
+    database_url_env: str = typer.Option("AGENTFORGE_RESTORE_DATABASE_URL", "--database-url-env"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Restore an approved plan into its isolated empty target; keep dispatch gated."""
+    import os
+
+    from agentforge.contracts.restore import RestorePlan
+    from agentforge.operations.restore import RestoreError, restore_database_archive
+
+    try:
+        plan = RestorePlan.model_validate_json(plan_file.read_text(encoding="utf-8"))
+        result = restore_database_archive(
+            plan=plan,
+            archive_path=archive,
+            unpack_root=archive.parent,
+            authorize_restore=authorize,
+            expected_plan_hash=plan_hash,
+            execute_restore=execute,
+            target_database_url=os.environ.get(database_url_env),
+        )
+    except (RestoreError, ValueError, OSError) as exc:
+        message = (
+            exc.message if isinstance(exc, RestoreError) else "Invalid restore plan or archive"
+        )
+        typer.echo(message, err=True)
+        raise typer.Exit(FAILURE) from None
+    emit(result, as_json=json_out, human=str(result["detail"]))
+    if not result["ok"]:
+        raise typer.Exit(FAILURE)
+
+
+@upgrade_app.command("plan")
+def upgrade_plan_cmd(
+    to_version: str = typer.Option(..., "--to-version"),
+    to_revision: str = typer.Option(..., "--to-revision"),
+    verified_backup: bool = typer.Option(False, "--verified-backup"),
+    side_by_side: bool = typer.Option(False, "--side-by-side"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.operations.upgrade import plan_upgrade
+
+    plan = plan_upgrade(
+        to_package_version=to_version,
+        to_alembic_revision=to_revision,
+        verified_backup_available=verified_backup,
+        side_by_side_release_ready=side_by_side,
+    )
+    emit(
+        plan.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"plan={plan.plan_id} blockers={len(plan.blockers)}",
+    )
+    if plan.blockers:
+        raise typer.Exit(FAILURE)
+
+
+@rotate_app.command("prepare")
+def rotate_prepare_cmd(
+    purpose: str = typer.Option(..., "--purpose"),
+    secret_ref: str = typer.Option(..., "--secret-ref"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.operations.rotation import RotationError, prepare_secret_rotation
+
+    try:
+        plan = prepare_secret_rotation(purpose=purpose, secret_ref=secret_ref)
+    except RotationError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(FAILURE) from None
+    emit(
+        plan.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"rotation={plan.rotation_id} status={plan.status}",
+    )
+
+
+@ops_app.command("status")
+def ops_status_cmd(json_out: bool = typer.Option(False, "--json")) -> None:
+    from agentforge.operations.drills import ops_combined_status
+
+    settings = load_settings()
+    payload = ops_combined_status(settings)
+    emit(
+        payload,
+        as_json=json_out,
+        human=(
+            f"gate={payload['gateMode']} admission={payload['admission']} "
+            f"fullStackReady={payload['fullStackReady']}"
+        ),
+    )
+
+
+@ops_app.command("drill")
+def ops_drill_cmd(
+    target: Annotated[Path, typer.Option("--target")],
+    source_snapshot: str = typer.Option(..., "--source-snapshot"),
+    database_url: str = typer.Option(..., "--database-url"),
+    cutoff: str | None = typer.Option(None, "--cutoff"),
+    authorize_restore: bool = typer.Option(False, "--authorize-restore"),
+    empty_database_attested: bool = typer.Option(
+        False,
+        "--empty-database-attested",
+        help="Caller measured empty isolated DB; never use for business agentforge DB",
+    ),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.operations.drills import DrillError, run_isolated_restore_drill
+
+    try:
+        report = run_isolated_restore_drill(
+            target_state_dir=target,
+            source_snapshot_id=source_snapshot,
+            target_database_url=database_url,
+            consistency_cutoff_at=cutoff,
+            authorize_restore=authorize_restore,
+            empty_database_attested=empty_database_attested,
+        )
+    except DrillError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(FAILURE) from None
+    emit(
+        report.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"drill={report.drill_id} status={report.status} measured={report.objectives.measured}",
+    )
+    if report.status in {"failed", "not_measured"}:
+        raise typer.Exit(FAILURE)
+
+
+@qa_app.command("scope")
+def qa_scope_cmd(
+    disable_be13: bool = typer.Option(True, "--disable-be13/--enable-be13"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.quality.scope import ScopeError, freeze_release_scope
+
+    try:
+        scope = freeze_release_scope(disable_be13=disable_be13)
+    except ScopeError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(FAILURE) from None
+    emit(
+        scope.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"scope={scope.scope_id} reqs={len(scope.requirement_ids)}",
+    )
+
+
+@qa_app.command("candidate")
+def qa_candidate_cmd(
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.quality.candidates import CandidateError, freeze_candidate
+    from agentforge.quality.scope import freeze_release_scope
+
+    scope = freeze_release_scope()
+    try:
+        cand = freeze_candidate(scope=scope)
+    except CandidateError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(FAILURE) from None
+    emit(
+        cand.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"candidate={cand.candidate_id}",
+    )
+
+
+@qa_app.command("gate")
+def qa_gate_cmd(
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Evaluate an empty evidence set — expect needs_verification (demo / fail-closed)."""
+    import hashlib
+    import json as _json
+
+    from agentforge.contracts.quality import VerifiedEvidenceSet
+    from agentforge.quality.gate import evaluate_release_gate
+    from agentforge.quality.scope import freeze_release_scope
+
+    scope = freeze_release_scope()
+    body = {"candidateId": "cand_demo", "scopeHash": scope.scope_hash, "results": []}
+    set_hash = hashlib.sha256(
+        _json.dumps(body, separators=(",", ":"), sort_keys=True).encode()
+    ).hexdigest()
+    evidence = VerifiedEvidenceSet(
+        set_hash=set_hash,
+        candidate_id="cand_demo",
+        scope_hash=scope.scope_hash,
+        policy_version="gate-policy-v1",
+        results=[],
+    )
+    evaluation = evaluate_release_gate(evidence, scope)
+    emit(
+        evaluation.model_dump(mode="json", by_alias=True),
+        as_json=json_out,
+        human=f"decision={evaluation.decision} eligible={evaluation.release_eligible}",
+    )
+
+
+@qa_app.command("campaign")
+def qa_campaign_cmd(
+    execute: bool = typer.Option(False, "--execute"),
+    authorize: bool = typer.Option(False, "--authorize"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    from agentforge.quality.authorization import AuthorizationError, authorize_campaign_plan
+    from agentforge.quality.candidates import freeze_candidate
+    from agentforge.quality.runner import resume_campaign
+    from agentforge.quality.schedule import build_campaign_plan, expand_required_cases
+    from agentforge.quality.scope import freeze_release_scope
+
+    scope = freeze_release_scope()
+    cand = freeze_candidate(scope=scope)
+    plan = build_campaign_plan(candidate_id=cand.candidate_id, scope=scope, execute=False)
+    try:
+        plan = authorize_campaign_plan(plan, authorize=authorize, execute=execute)
+    except AuthorizationError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(FAILURE) from None
+    # Only schedule a tiny sample of cases for CLI status (full matrix remains in plan hash).
+    cases = expand_required_cases(scope)[:3]
+    result = resume_campaign(plan, scope_cases=cases)
+    emit(
+        {"plan": plan.model_dump(mode="json", by_alias=True), "run": result},
+        as_json=json_out,
+        human=(
+            f"plan={plan.plan_id} auth={plan.authorization_status} "
+            f"blocked={result['blocked']} notRun={result['notRun']}"
+        ),
+    )
+
+
+@qa_app.command("t0")
+def qa_t0_cmd(
+    execute: bool = typer.Option(False, "--execute"),
+    authorize: bool = typer.Option(False, "--authorize"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Dual-product T0 dry status — default execute=false, no forged Runs."""
+    from agentforge.quality.scenarios.t0 import run_dual_product_task, verify_t0_chain
+
+    task = run_dual_product_task(products=[], execute=execute, authorize=authorize)
+    chain = verify_t0_chain({"products": [], "execute": execute})
+    emit(
+        {"task": task, "chain": chain},
+        as_json=json_out,
+        human=(
+            f"t0={task['status']} chain={chain['decision']} "
+            f"gaps={len(chain['gaps'])} releaseEligible={chain['releaseEligible']}"
+        ),
+    )
+
+
+@qa_app.command("matrix")
+def qa_matrix_cmd(
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Expand required FR/F/QF matrix for current scope (all cells start not_run)."""
+    from agentforge.quality.matrix import audit_matrix_coverage, expand_required_matrix
+    from agentforge.quality.scope import freeze_release_scope
+
+    scope = freeze_release_scope()
+    matrix = expand_required_matrix(scope)
+    audit = audit_matrix_coverage(scope, matrix=matrix)
+    emit(
+        {"matrix": matrix, "audit": audit},
+        as_json=json_out,
+        human=(
+            f"cells={matrix['denominator']} coverageOk={audit['ok']} "
+            f"missing={len(audit['missingCellIds'])}"
+        ),
+    )
+
+
+@qa_app.command("status")
+def qa_status_cmd(
+    json_out: bool = typer.Option(False, "--json"),
+    probe_db: bool = typer.Option(True, "--probe-db/--no-probe-db"),
+) -> None:
+    """Honest D20 release-admission status — never claims admission passed."""
+    from agentforge.quality.status import build_release_admission_status
+
+    settings = load_settings()
+    payload = build_release_admission_status(settings, probe_database=probe_db)
+    emit(
+        payload,
+        as_json=json_out,
+        human=(
+            f"admissionPassed={payload['releaseAdmissionPassed']} "
+            f"eligible={payload['releaseEligible']} "
+            f"decision={payload['decision']} "
+            f"db={payload['database']['status']} "
+            f"envCaughtUp={payload['environmentCaughtUpWithSource']}"
+        ),
+    )
+
+
+@qa_app.command("report")
+def qa_report_cmd(
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Persist empty-evidence gate + readiness summary (not a release approval)."""
+    import hashlib
+    import json as _json
+
+    from agentforge.contracts.quality import VerifiedEvidenceSet
+    from agentforge.quality.reports import (
+        build_release_evidence_index,
+        evaluate_campaign,
+        persist_gate_evaluation,
+        render_acceptance_summary,
+    )
+    from agentforge.quality.scope import freeze_release_scope
+
+    scope = freeze_release_scope()
+    body = {"candidateId": "cand_cli", "scopeHash": scope.scope_hash, "results": []}
+    set_hash = hashlib.sha256(
+        _json.dumps(body, separators=(",", ":"), sort_keys=True).encode()
+    ).hexdigest()
+    evidence = VerifiedEvidenceSet(
+        set_hash=set_hash,
+        candidate_id="cand_cli",
+        scope_hash=scope.scope_hash,
+        policy_version="gate-policy-v1",
+        results=[],
+    )
+    evaluation = evaluate_campaign(evidence=evidence, scope=scope)
+    path = persist_gate_evaluation(evaluation)
+    index = build_release_evidence_index(
+        candidate_id="cand_cli",
+        scope_hash=scope.scope_hash,
+        policy_version="gate-policy-v1",
+        evidence_set_hash=evidence.set_hash,
+        evaluation=evaluation,
+    )
+    summary = render_acceptance_summary(evaluation=evaluation, index=index)
+    emit(
+        {"evaluation": evaluation.model_dump(mode="json", by_alias=True), "summary": summary},
+        as_json=json_out,
+        human=(
+            f"decision={evaluation.decision} published={evaluation.published} gateFile={path.name}"
+        ),
+    )

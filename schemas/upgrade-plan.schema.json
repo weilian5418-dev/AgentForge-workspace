@@ -1,0 +1,291 @@
+{
+  "$defs": {
+    "CompatibilityVector": {
+      "additionalProperties": false,
+      "description": "Multi-schema version vector — app revision alone is never enough.",
+      "properties": {
+        "adapterEvidenceVersions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Adapterevidenceversions",
+          "type": "object"
+        },
+        "appAlembicRevision": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Appalembicrevision",
+          "type": "string"
+        },
+        "buildId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Buildid"
+        },
+        "builtinEngineVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Builtinengineversion"
+        },
+        "configSchemaVersion": {
+          "default": "1",
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Configschemaversion",
+          "type": "string"
+        },
+        "deploymentEpoch": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Deploymentepoch",
+          "type": "integer"
+        },
+        "graphCheckpointerVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Graphcheckpointerversion"
+        },
+        "indexSchemaVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Indexschemaversion"
+        },
+        "packageVersion": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Packageversion",
+          "type": "string"
+        },
+        "platform": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Platform",
+          "type": "string"
+        },
+        "pythonVersion": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Pythonversion",
+          "type": "string"
+        },
+        "queueSchemaVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Queueschemaversion"
+        },
+        "schemaVersion": {
+          "const": "1",
+          "default": "1",
+          "title": "Schemaversion",
+          "type": "string"
+        },
+        "serdeVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Serdeversion"
+        },
+        "templateFormatVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Templateformatversion"
+        },
+        "ticketProtocolVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ticketprotocolversion"
+        },
+        "toolProtocolVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toolprotocolversion"
+        }
+      },
+      "required": [
+        "packageVersion",
+        "pythonVersion",
+        "platform",
+        "appAlembicRevision"
+      ],
+      "title": "CompatibilityVector",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "allowDowngrade": {
+      "default": false,
+      "title": "Allowdowngrade",
+      "type": "boolean"
+    },
+    "allowInplacePip": {
+      "default": false,
+      "title": "Allowinplacepip",
+      "type": "boolean"
+    },
+    "allowStampHead": {
+      "default": false,
+      "title": "Allowstamphead",
+      "type": "boolean"
+    },
+    "blockers": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Blockers",
+      "type": "array"
+    },
+    "fromVector": {
+      "$ref": "#/$defs/CompatibilityVector"
+    },
+    "planHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Planhash",
+      "type": "string"
+    },
+    "planId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Planid",
+      "type": "string"
+    },
+    "requiresVerifiedBackup": {
+      "default": true,
+      "title": "Requiresverifiedbackup",
+      "type": "boolean"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "sideBySideRelease": {
+      "default": true,
+      "title": "Sidebysiderelease",
+      "type": "boolean"
+    },
+    "status": {
+      "default": "pending",
+      "enum": [
+        "pending",
+        "gated",
+        "draining",
+        "backup_verifying",
+        "migrating",
+        "validating",
+        "awaiting_resume",
+        "completed",
+        "failed",
+        "skipped"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "toVector": {
+      "$ref": "#/$defs/CompatibilityVector"
+    }
+  },
+  "required": [
+    "planId",
+    "planHash",
+    "fromVector",
+    "toVector"
+  ],
+  "title": "UpgradePlan",
+  "type": "object"
+}

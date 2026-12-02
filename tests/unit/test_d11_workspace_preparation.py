@@ -83,10 +83,10 @@ def test_ensure_workspace_operation_fixes_identity_and_outbox() -> None:
         f"gwt_{sha256_hex({'run': 'run_1', 'role': 'role_dev', 'g': 2, 'purpose': 'initial'})[:16]}"
     )
     assert result["binding"]["workspaceId"] == expected_id
-    assert (
-        "role_dev" in result["binding"]["worktreePath"]
-        or expected_id in result["binding"]["worktreePath"]
-    )
+    assert result["binding"]["strategy"] == "commit_only"
+    assert Path(result["binding"]["worktreePath"]).resolve() == Path(
+        "/state/git_worktrees/proj_1"
+    ).joinpath(expected_id).resolve()
     ops = [r for r in session.added if isinstance(r, SchedulerOperationRow)]
     assert len(ops) == 1
     assert ops[0].operation_key.startswith("workspace_prepare:")

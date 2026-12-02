@@ -16,8 +16,10 @@ from agentforge.adapters.results import failed, outcome, unknown, unsupported
 
 ADAPTER_ID = "cli_coding_agent"
 ADAPTER_VERSION = "0.1.0"
-PRODUCT_ID = "cli_coding_agent"
+# Generic adapter type id — not a substitute for concrete product identity.
+ADAPTER_PRODUCT_TYPE = "cli_coding_agent"
 # Candidate binaries — presence ≠ controllable automation.
+# Each binary keeps its own productId; do not collapse to ADAPTER_PRODUCT_TYPE.
 _CANDIDATE_BINARIES = ("claude", "codex", "aider")
 
 
@@ -27,7 +29,10 @@ class CliCodingAgentAdapter:
 
     def discover(self, environment: str) -> list[dict[str, Any]]:
         found: list[dict[str, Any]] = []
-        if environment not in {"windows_native", "windows", "wsl"}:
+        # WSL discovery requires in-distro probe; host PATH must not be relabeled as wsl.
+        if environment == "wsl":
+            return found
+        if environment not in {"windows_native", "windows"}:
             return found
         for name in _CANDIDATE_BINARIES:
             exe = shutil.which(name)
@@ -35,15 +40,17 @@ class CliCodingAgentAdapter:
                 continue
             found.append(
                 {
-                    "productId": PRODUCT_ID,
+                    "productId": name,
                     "productVersion": "unknown",
                     "environmentId": environment,
                     "locationRef": exe,
                     "authStatus": "unknown",
                     "notes": [
                         f"which:{name}",
+                        f"adapterType:{ADAPTER_PRODUCT_TYPE}",
                         "binary_present_not_validated",
                         "no_session_started",
+                        "wsl_discovery_unsupported",
                     ],
                 }
             )
@@ -79,7 +86,7 @@ class CliCodingAgentAdapter:
             "approvalRoundtrip": "unsupported",
         }
         return AdapterCapabilityMatrix(
-            product_id=PRODUCT_ID,
+            product_id=ADAPTER_PRODUCT_TYPE,
             product_version="unknown",
             adapter_id=self.adapter_id,
             adapter_version=self.adapter_version,
@@ -90,6 +97,7 @@ class CliCodingAgentAdapter:
                 "structuredEvents": "unsupported_until_evidenced",
                 "nativeApproval": "platform_ledger_ready_product_roundtrip_unevidenced",
                 "noPrivateSessionAttach": True,
+                "wslDiscovery": "unsupported",
             },
             evidence_refs=["passive_which_probe", "d04_ledger_without_product_ack"],
         )

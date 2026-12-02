@@ -1,0 +1,12 @@
+{
+  "displayName": "review-hash-service",
+  "transport": "streamable_http",
+  "endpoint": {
+    "url": "http://127.0.0.1:18761/mcp",
+    "networkPolicyRef": "np_loopback_test",
+    "allowLoopback": true
+  },
+  "credentialRef": null,
+  "expectedProtocols": ["2025-11-25"],
+  "enabled": false
+}

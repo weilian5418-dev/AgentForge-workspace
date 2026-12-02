@@ -60,7 +60,12 @@ def ensure_workspace_operation(
     attempt_id: str | None = None,
     state_dir: Path,
 ) -> dict[str, Any]:
-    """Phase 1: fenced intent with fixed workspace identity + outbox (no Git I/O)."""
+    """Phase 1: fenced intent with fixed workspace identity + outbox (no Git I/O).
+
+    Default strategy ``commit_only`` gives each role an independent platform
+    worktree. ``authorized_root`` remains available when callers opt in, but it
+    cannot host two concurrent active bindings on the same grant directory.
+    """
     assert_driver_fence(session, fence, require_active_thread=fence.thread_id is not None)
     run = session.get(Run, fence.run_id, with_for_update=True)
     if run is None:
@@ -99,7 +104,10 @@ def ensure_workspace_operation(
         }
 
     workspace_id = f"gwt_{sha256_hex({'run': run.id, 'role': role_id, 'g': generation, 'purpose': purpose})[:16]}"
-    path = expected_worktree_path(state_dir, project.id, workspace_id)
+    if strategy == "authorized_root":
+        path = Path(grant.normalized_root).expanduser().resolve()
+    else:
+        path = expected_worktree_path(state_dir, project.id, workspace_id)
     request_body = {
         "projectId": project.id,
         "baselineId": baseline.id,

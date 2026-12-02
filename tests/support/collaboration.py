@@ -202,10 +202,24 @@ def seed(root: Path):
     raw = spec.model_dump(mode="json", by_alias=True)
     raw["stages"][0]["gatePolicy"]["requireUserDecision"] = False
     wp = raw["workPackages"][0]
-    wp["deliverables"][0]["validators"][0]["id"] = "sha256_presence"
-    wp["deliverables"][0]["criteria"][0]["description"] = (
-        "Immutable object matches its registered SHA256"
-    )
+    # Integrity-only contract: do not keep markdown_resources config under a
+    # sha256_presence id (F15) — replace the whole deliverable gate set.
+    wp["deliverables"][0]["criteria"] = [
+        {
+            "id": "acceptance",
+            "description": "Immutable object matches its registered SHA256",
+            "required": True,
+        }
+    ]
+    wp["deliverables"][0]["validators"] = [
+        {
+            "id": "sha256_presence",
+            "version": "1",
+            "criterionIds": ["acceptance"],
+            "required": True,
+            "config": {},
+        }
+    ]
     from agentforge.contracts.plans import PlanSpec
 
     spec = PlanSpec.model_validate(raw)

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "interview-eval-trial-1",
+  "trialId": "T1-items-api-single-r1",
+  "taskId": "T1-items-api | T2-doc-python-fix | T3-operator-choice",
+  "arm": "single | dual | offline_reference",
+  "repeatIndex": 1,
+  "attempted": true,
+  "recordedAt": null,
+  "timezone": "Asia/Shanghai",
+  "environment": {
+    "os": null,
+    "agentforgeVersion": null,
+    "alembicRevision": null,
+    "python": null
+  },
+  "frozenInputs": {
+    "starterContentHash": null,
+    "verifyCommand": "uv run python samples/interview_demo/scripts/verify_offline.py",
+    "timeBudgetSeconds": null,
+    "maxDirectedReworks": 1,
+    "abortRules": []
+  },
+  "configuration": {
+    "matchedAcrossArms": null,
+    "roles": [
+      {
+        "roleId": null,
+        "productId": null,
+        "adapterId": null,
+        "modelOrConfig": null,
+        "profileRef": null
+      }
+    ],
+    "executionProfile": "container | host_authorized",
+    "notes": "If models/prices differ from the other arm, do not attribute all deltas to multi-agent architecture."
+  },
+  "platform": {
+    "projectId": null,
+    "runId": null,
+    "planVersion": null,
+    "assignmentVersion": null,
+    "integrationVersion": null,
+    "manifestHash": null,
+    "candidateHashes": []
+  },
+  "outcome": {
+    "status": "passed | failed_verify | aborted | blocked",
+    "verifyExitCode": null,
+    "wallTimeSeconds": null,
+    "humanInterventions": 0,
+    "defectsFound": 0,
+    "reworkRounds": 0,
+    "blockerCodes": []
+  },
+  "cost": {
+    "costStatus": "observed | unknown | not_applicable",
+    "platformTokenUsage": null,
+    "platformMoney": null,
+    "currency": null,
+    "externalProductUsage": "unknown",
+    "hardCostEnforced": false,
+    "notes": "Never invent 0 money when metering was unavailable. Gateway refuses hardCost without trusted pricing."
+  },
+  "humans": {
+    "operatorPrincipal": null,
+    "reviewerPrincipal": null,
+    "events": []
+  },
+  "redaction": {
+    "credentialsExcluded": true,
+    "privateSessionsExcluded": true,
+    "rawVendorLogsExcluded": true
+  }
+}

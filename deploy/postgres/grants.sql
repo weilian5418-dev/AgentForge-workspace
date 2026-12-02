@@ -9,7 +9,9 @@ GRANT USAGE ON SCHEMA app TO agentforge_api, agentforge_driver;
 REVOKE ALL ON SCHEMA app FROM agentforge_worker;
 GRANT USAGE ON SCHEMA queue TO agentforge_driver, agentforge_worker, agentforge_migrator;
 GRANT USAGE ON SCHEMA graph TO agentforge_driver, agentforge_worker, agentforge_migrator;
-GRANT USAGE ON SCHEMA index TO agentforge_migrator;
+GRANT USAGE ON SCHEMA index TO agentforge_migrator, agentforge_driver;
+-- Ordinary workers do not get index schema USAGE (no sensitive derived fulltext).
+REVOKE ALL ON SCHEMA index FROM agentforge_worker;
 
 -- Default privileges for future app tables created by migrator
 ALTER DEFAULT PRIVILEGES FOR ROLE agentforge_migrator IN SCHEMA app
@@ -102,8 +104,76 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   app.integration_review_reports,
   app.delivery_manifests,
   app.run_deliveries,
-  app.acceptance_decisions
+  app.acceptance_decisions,
+  app.document_bundles,
+  app.document_operations,
+  app.document_render_reports,
+  app.retrieval_sources,
+  app.retrieval_operations,
+  app.retrieval_generations,
+  app.context_packs,
+  app.context_summaries,
+  app.context_dependencies,
+  app.context_transfers,
+  app.collaboration_templates,
+  app.collaboration_template_versions,
+  app.template_previews,
+  app.template_applications,
+  app.template_audit_events,
+  app.mcp_servers,
+  app.mcp_server_configs,
+  app.mcp_catalog_snapshots,
+  app.mcp_tool_bindings,
+  app.platform_action_authorizations,
+  app.mcp_operations,
+  app.mcp_attempts,
+  app.mcp_connection_leases,
+  app.mcp_results,
+  app.mcp_usage_records,
+  app.mcp_audit_events,
+  app.builtin_executor_profiles,
+  app.builtin_sessions,
+  app.builtin_steps,
+  app.builtin_inbox,
+  app.builtin_waits,
+  app.builtin_session_leases,
+  app.builtin_events,
+  app.builtin_stop_reports,
+  app.evidence_bundles,
+  app.evidence_projection_offsets,
+  app.diagnostic_capture_grants,
+  app.admin_audit_events,
+  app.metric_goal_sets,
+  app.resource_pins,
+  app.cleanup_plans,
+  app.cleanup_operations,
+  app.installations,
+  app.maintenance_operations,
+  app.maintenance_steps,
+  app.component_runtime_bindings,
+  app.backup_snapshots,
+  app.backup_files,
+  app.backup_policies,
+  app.restore_cases,
+  app.restore_observations,
+  app.recovery_quarantine_items,
+  app.secret_rotation_operations,
+  app.restore_drills,
+  app.qa_campaigns,
+  app.qa_case_runs,
+  app.qa_gate_evaluations
 TO agentforge_api, agentforge_driver;
+
+-- Index derived projections: driver/control process only (rebuildable; still sensitive).
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  index.retrieval_files,
+  index.retrieval_chunks,
+  index.retrieval_symbols
+TO agentforge_driver;
+ALTER DEFAULT PRIVILEGES FOR ROLE agentforge_migrator IN SCHEMA index
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO agentforge_driver;
+REVOKE ALL ON ALL TABLES IN SCHEMA index FROM agentforge_worker;
+REVOKE ALL ON ALL TABLES IN SCHEMA index FROM agentforge_api;
 
 -- Graph checkpoint DML is driver-only (PostgresSaver tables installed separately).
 -- Ordinary workers must not write checkpoints.

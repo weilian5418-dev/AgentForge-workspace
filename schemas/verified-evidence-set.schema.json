@@ -1,0 +1,212 @@
+{
+  "$defs": {
+    "CaseResultView": {
+      "additionalProperties": false,
+      "properties": {
+        "candidateId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Candidateid",
+          "type": "string"
+        },
+        "evidenceLevel": {
+          "enum": [
+            "unit_mechanism",
+            "real_database",
+            "real_files_git",
+            "protocol_fixture",
+            "deployed_fixture",
+            "real_product",
+            "real_target_service",
+            "isolated_install_restore",
+            "real_capacity"
+          ],
+          "title": "Evidencelevel",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "passed",
+            "failed",
+            "blocked",
+            "not_run",
+            "skipped",
+            "xfail",
+            "xpass",
+            "unknown",
+            "stale",
+            "invalid",
+            "n_a"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "requirementId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Requirementid",
+          "type": "string"
+        },
+        "satisfiesRealProductPredicate": {
+          "default": false,
+          "title": "Satisfiesrealproductpredicate",
+          "type": "boolean"
+        },
+        "testCaseId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Testcaseid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "testCaseId",
+        "requirementId",
+        "outcome",
+        "evidenceLevel",
+        "candidateId"
+      ],
+      "title": "CaseResultView",
+      "type": "object"
+    },
+    "OpenDefect": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Category",
+          "type": "string"
+        },
+        "closed": {
+          "default": false,
+          "title": "Closed",
+          "type": "boolean"
+        },
+        "defectId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Defectid",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "hard_blocker",
+            "p1",
+            "p2",
+            "known_issue"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "defectId",
+        "severity",
+        "category",
+        "title"
+      ],
+      "title": "OpenDefect",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "candidateId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Candidateid",
+      "type": "string"
+    },
+    "defects": {
+      "items": {
+        "$ref": "#/$defs/OpenDefect"
+      },
+      "title": "Defects",
+      "type": "array"
+    },
+    "policyVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Policyversion",
+      "type": "string"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/CaseResultView"
+      },
+      "title": "Results",
+      "type": "array"
+    },
+    "reusedEvidenceIds": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "title": "Reusedevidenceids",
+      "type": "array"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "scopeHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Scopehash",
+      "type": "string"
+    },
+    "setHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sethash",
+      "type": "string"
+    },
+    "staleEvidenceIds": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "title": "Staleevidenceids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "setHash",
+    "candidateId",
+    "scopeHash",
+    "policyVersion",
+    "results"
+  ],
+  "title": "VerifiedEvidenceSet",
+  "type": "object"
+}

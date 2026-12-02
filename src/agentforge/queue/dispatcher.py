@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from procrastinate import App
+from sqlalchemy import Engine
 
 from agentforge.core.config import Settings
 from agentforge.queue.app import open_app
@@ -42,6 +43,15 @@ def dispatch_once(
     engine = create_database_engine(settings)
     if engine is None:
         raise RuntimeError("Database is not configured")
+    try:
+        return _dispatch_with_engine(settings, engine=engine, owner=owner, limit=limit)
+    finally:
+        engine.dispose()
+
+
+def _dispatch_with_engine(
+    settings: Settings, *, engine: Engine, owner: str | None, limit: int
+) -> dict[str, Any]:
     worker_owner = owner or f"dispatcher-{uuid.uuid4().hex[:8]}"
 
     snapshots: list[ClaimSnapshot] = []
@@ -140,6 +150,8 @@ def _enqueue(app: App, snap: ClaimSnapshot) -> None:
         ).defer(intent_type=snap.intent_type, payload=payload, task_version=1)
         return
 
+    from agentforge.queue.constants import BUILTIN_INTENTS, MCP_INTENTS, RETRIEVAL_INTENTS
+
     collaboration = {
         "integration_build",
         "integration_check",
@@ -155,6 +167,9 @@ def _enqueue(app: App, snap: ClaimSnapshot) -> None:
         "stage.stop_verify",
         "stage.released",
         "stage.evaluate",
+        *RETRIEVAL_INTENTS,
+        *MCP_INTENTS,
+        *BUILTIN_INTENTS,
     }
     if snap.intent_type in collaboration:
         app.tasks["agentforge.collaboration_operation"].configure(

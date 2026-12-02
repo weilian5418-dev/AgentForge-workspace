@@ -1,0 +1,111 @@
+schemaVersion: "3"
+name: "Python 修复与独立复核"
+description: "复用角色、契约和审核结构；目标与权限在本次运行重新绑定。"
+parameters:
+  task_goal:
+    type: string
+    required: true
+    maxLength: 512
+  source_dir:
+    type: relative_path
+    required: true
+  change_file:
+    type: relative_path
+    required: true
+  test_file:
+    type: relative_path
+    required: true
+inputSlots: {}
+defaults:
+  routingMode: team
+  executionRequirement: host_authorized
+  failurePolicy: dependency-aware
+  maxRepairRounds: 2
+plan:
+  goal: "{{task_goal}}"
+  constraints:
+    - "只修改本次批准的目录；功能检查和独立审核均为必需。"
+  roles:
+    - id: implementer
+      responsibilities: "实现修复并补回归测试。"
+      requiredCapabilities: [createSession, workspaceBinding, stopConfirmation]
+      readScopes: ["{{source_dir}}", "tests/"]
+      writeScopes: ["{{source_dir}}", "tests/"]
+      independentReview: false
+    - id: reviewer
+      responsibilities: "独立复核固定候选、测试证据和未解决风险。"
+      requiredCapabilities: [createSession, workspaceBinding, stopConfirmation]
+      readScopes: ["{{source_dir}}", "tests/"]
+      writeScopes: []
+      independentReview: true
+  workPackages:
+    - id: fix
+      stageId: fix_stage
+      ownerRoleId: implementer
+      objective: "{{task_goal}}"
+      dependsOn: []
+      inputSlots: []
+      readScopes: ["{{source_dir}}", "tests/"]
+      writeScopes: ["{{source_dir}}", "tests/"]
+      policyKey: restricted
+      maxRepairRounds: 2
+      deliverables:
+        - id: implementation
+          kind: code
+          relativePath: "{{change_file}}"
+          required: true
+          independentReview: false
+          criteria:
+            - id: implementation_integrity
+              description: "实现文件在固定候选中存在且 hash 可验证。"
+              required: true
+          validators:
+            - id: sha256_presence
+              version: "1"
+              criterionIds: [implementation_integrity]
+              required: true
+              config: {}
+        - id: regression_test
+          kind: code
+          relativePath: "{{test_file}}"
+          required: true
+          independentReview: false
+          criteria:
+            - id: test_integrity
+              description: "回归测试文件在同一次候选中存在且 hash 可验证。"
+              required: true
+          validators:
+            - id: sha256_presence
+              version: "1"
+              criterionIds: [test_integrity]
+              required: true
+              config: {}
+  stages:
+    - id: fix_stage
+      dependencies: []
+      requiredWorkPackages: [fix]
+      gatePolicy:
+        policy: stage_atomic
+        requiredReviewRoles: [reviewer]
+        requireUserDecision: true
+        maxRepairRounds: 2
+        conflictResolution: escalate_user
+  integrationPolicy:
+    checks:
+      - checkId: python_pytest
+        checkVersion: v1
+        config:
+          testPaths: [tests]
+          maxDurationSeconds: 120
+          minimumCollectedTests: 1
+          allowAllSkipped: false
+    requiredReviewRoles: [reviewer]
+    executionRequirement: host_authorized
+budgetSuggestion:
+  maxTokens: 20000
+  maxCost: "2.00"
+  currency: USD
+provenance:
+  kind: authored
+  claimedOutcome: unknown
+  note: "模板定义不证明任何一次运行已经通过。"

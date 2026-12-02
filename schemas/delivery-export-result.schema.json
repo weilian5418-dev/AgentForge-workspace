@@ -1,0 +1,112 @@
+{
+  "$defs": {
+    "DeliveryExportFileResult": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "relativePath": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Relativepath",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "written",
+            "skipped_same",
+            "conflict",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relativePath",
+        "status"
+      ],
+      "title": "DeliveryExportFileResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "conflictCount": {
+      "minimum": 0,
+      "title": "Conflictcount",
+      "type": "integer"
+    },
+    "deliveryRevision": {
+      "minimum": 1,
+      "title": "Deliveryrevision",
+      "type": "integer"
+    },
+    "failedCount": {
+      "minimum": 0,
+      "title": "Failedcount",
+      "type": "integer"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/DeliveryExportFileResult"
+      },
+      "maxItems": 5000,
+      "title": "Files",
+      "type": "array"
+    },
+    "manifestHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Manifesthash",
+      "type": "string"
+    },
+    "projectRoot": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Projectroot",
+      "type": "string"
+    },
+    "runId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Runid",
+      "type": "string"
+    },
+    "skippedCount": {
+      "minimum": 0,
+      "title": "Skippedcount",
+      "type": "integer"
+    },
+    "writtenCount": {
+      "minimum": 0,
+      "title": "Writtencount",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "runId",
+    "projectRoot",
+    "manifestHash",
+    "deliveryRevision",
+    "writtenCount",
+    "skippedCount",
+    "conflictCount",
+    "failedCount"
+  ],
+  "title": "DeliveryExportResult",
+  "type": "object"
+}

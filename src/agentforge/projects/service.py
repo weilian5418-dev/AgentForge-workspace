@@ -127,6 +127,36 @@ class ProjectService:
             project, summary=summary, baseline=self._baseline_contract(baseline_row)
         )
 
+    def list_projects(
+        self,
+        *,
+        limit: int = 50,
+        cursor: str | None = None,
+    ) -> tuple[list[Project], dict[str, ProjectBaselineRow], str | None]:
+        """Stable newest-first page. Cursor is opaque project id from a prior page."""
+        limit = max(1, min(limit, 100))
+        query = select(Project).order_by(Project.updated_at.desc(), Project.id.desc())
+        if cursor:
+            anchor = self.session.get(Project, cursor)
+            if anchor is None:
+                raise ProjectError("invalid_cursor", "List cursor is not a known project")
+            query = query.where(
+                (Project.updated_at < anchor.updated_at)
+                | ((Project.updated_at == anchor.updated_at) & (Project.id < anchor.id))
+            )
+        rows = list(self.session.scalars(query.limit(limit + 1)).all())
+        page = rows[:limit]
+        # Cursor must be the last returned item; peeking limit+1 as cursor skips it.
+        next_cursor = page[-1].id if len(rows) > limit and page else None
+        baseline_ids = [p.current_baseline_id for p in page if p.current_baseline_id]
+        baselines: dict[str, ProjectBaselineRow] = {}
+        if baseline_ids:
+            for row in self.session.scalars(
+                select(ProjectBaselineRow).where(ProjectBaselineRow.id.in_(baseline_ids))
+            ):
+                baselines[row.id] = row
+        return page, baselines, next_cursor
+
     def get(self, project_id: str, *, include_precheck: bool = False) -> ProjectResponse:
         project = self.session.get(Project, project_id)
         if project is None:

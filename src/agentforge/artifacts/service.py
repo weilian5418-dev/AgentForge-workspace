@@ -126,7 +126,21 @@ class ArtifactService:
         self.session.flush()
         return self._candidate_view(row)
 
-    def verify(self, body: VerifyCandidateRequest) -> ValidationReportView:
+    def verify(
+        self,
+        body: VerifyCandidateRequest,
+        *,
+        validator_config: dict[str, Any] | None = None,
+        bundle: Any | None = None,
+        render_report: Any | None = None,
+        bundle_hash: str | None = None,
+        input_source_versions_hash: str | None = None,
+    ) -> ValidationReportView:
+        from agentforge.document_artifacts.reports import (
+            IMPLEMENTATION_FINGERPRINT,
+            report_fingerprint,
+        )
+
         row = self.session.get(ArtifactCandidateRow, body.candidate_id)
         if row is None:
             raise ArtifactBusError("candidate_not_found", "Candidate not found")
@@ -144,7 +158,7 @@ class ArtifactService:
             )
 
         try:
-            validator = self.registry.get(body.validator_id)
+            validator = self.registry.get(body.validator_id, body.validator_version)
         except KeyError as exc:
             raise ArtifactBusError("validator_not_found", str(exc)) from exc
 
@@ -152,6 +166,8 @@ class ArtifactService:
         row.updated_at = _now()
         self.session.flush()
 
+        # Heavy document work runs outside the DB transaction caller when possible;
+        # this method still records the immutable report after the trusted run returns.
         outcome = validator.run(
             store=self.store,
             content_hash=row.content_hash,
@@ -159,8 +175,30 @@ class ArtifactService:
                 "contractHash": row.contract_hash,
                 "environmentHash": row.environment_hash,
                 "candidateId": row.id,
+                "kind": row.kind,
+                "relativePath": row.relative_path,
+                "config": dict(validator_config or {}),
+                "bundle": bundle,
+                "renderReport": render_report,
             },
         )
+        config_hash = getattr(outcome, "config_hash", None)
+        # Empty config must stay None so gate treats it as unconfigured (F15).
+        if config_hash is None and validator_config:
+            # Must match stages gate: hash(cfg), not hash({"config": cfg}).
+            config_hash = _sha_json(dict(validator_config))
+        fingerprint = None
+        if config_hash:
+            fingerprint = report_fingerprint(
+                candidate_id=row.id,
+                content_hash=row.content_hash,
+                contract_hash=row.contract_hash,
+                validator_id=validator.spec.validator_id,
+                validator_version=validator.spec.version,
+                config_hash=config_hash,
+                bundle_hash=bundle_hash,
+                environment_fingerprint=row.environment_hash,
+            )
         report = ArtifactValidationReportRow(
             id=f"vrep_{uuid.uuid4().hex[:16]}",
             candidate_id=row.id,
@@ -174,6 +212,13 @@ class ArtifactService:
             message=outcome.message,
             source="validator_registry",
             created_at=_now(),
+            config_hash=config_hash,
+            bundle_hash=bundle_hash,
+            input_source_versions_hash=input_source_versions_hash,
+            implementation_fingerprint=IMPLEMENTATION_FINGERPRINT,
+            finding_set_hash=getattr(outcome, "finding_set_hash", None),
+            coverage_hash=getattr(outcome, "coverage_hash", None),
+            report_fingerprint=fingerprint,
         )
         self.session.add(report)
         if outcome.status == "passed":
@@ -375,44 +420,21 @@ class ArtifactService:
             raise ArtifactBusError(exc.code, exc.message) from exc
 
     def gc(self, body: GcRequest) -> GcResult:
-        now = _now()
-        grace = timedelta(seconds=body.grace_seconds)
-        referenced = self._referenced_hashes()
-        marked: list[str] = []
-        deleted: list[str] = []
-        skipped: list[str] = []
+        """GC via lifecycle protocol — dry_run never writes gc_marked_at (D18-17)."""
+        from agentforge.lifecycle.executor import safe_gc
 
-        objects = list(self.session.scalars(select(ContentObjectRow)).all())
-        for obj in objects:
-            if obj.content_hash in referenced:
-                skipped.append(obj.content_hash)
-                continue
-            if obj.gc_protect_until and obj.gc_protect_until > now:
-                skipped.append(obj.content_hash)
-                continue
-            if obj.gc_marked_at is None:
-                obj.gc_marked_at = now
-                marked.append(obj.content_hash)
-                continue
-            if obj.gc_marked_at + grace > now:
-                skipped.append(obj.content_hash)
-                continue
-            # Recheck references between mark and delete (publish race).
-            if obj.content_hash in self._referenced_hashes():
-                obj.gc_marked_at = None
-                skipped.append(obj.content_hash)
-                continue
-            if body.dry_run:
-                marked.append(obj.content_hash)
-                continue
-            self.store.delete(obj.content_hash)
-            self.session.delete(obj)
-            deleted.append(obj.content_hash)
-        self.session.flush()
+        result = safe_gc(
+            self.session,
+            self.store,
+            dry_run=body.dry_run,
+            grace_seconds=body.grace_seconds,
+            # Physical delete only when not dry_run and coverage complete inside safe_gc.
+            physical_delete_allowed=not body.dry_run,
+        )
         return GcResult(
-            marked=marked,
-            deleted=deleted,
-            skipped_protected=skipped,
+            marked=result["marked"],
+            deleted=result["deleted"],
+            skipped_protected=result["skipped_protected"],
             dry_run=body.dry_run,
         )
 

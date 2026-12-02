@@ -8,6 +8,7 @@ from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import (
+    BaseCheckpointSaver,
     ChannelVersions,
     Checkpoint,
     CheckpointMetadata,
@@ -21,8 +22,11 @@ from agentforge.contracts.collaboration import LeaseFence
 from agentforge.driver.fencing import DriverFenceLost
 
 
-class FencedPostgresSaver:
-    """Compose PostgresSaver; put/put_writes require a live LeaseFence on ``self.conn``."""
+class FencedPostgresSaver(BaseCheckpointSaver[str]):
+    """Compose PostgresSaver; put/put_writes require a live LeaseFence on ``self.conn``.
+
+    Must subclass ``BaseCheckpointSaver`` so LangGraph ``compile(checkpointer=…)`` accepts it.
+    """
 
     def __init__(
         self,
@@ -36,10 +40,10 @@ class FencedPostgresSaver:
         self.fence = fence
         self._lock = threading.RLock()
         self.delegate = delegate or PostgresSaver(conn, serde=serde)
-
-    @property
-    def serde(self) -> Any:
-        return self.delegate.serde
+        # Inherit BaseCheckpointSaver for LangGraph isinstance checks; keep serde
+        # aligned with the delegate (fencing wrapper must not diverge serializers).
+        super().__init__(serde=None)
+        object.__setattr__(self, "serde", self.delegate.serde)
 
     @property
     def config_specs(self) -> Any:

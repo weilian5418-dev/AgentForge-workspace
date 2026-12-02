@@ -1,0 +1,149 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "actionDigest": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Actiondigest"
+    },
+    "effectClass": {
+      "anyOf": [
+        {
+          "enum": [
+            "read",
+            "reversible_write",
+            "external_write",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Effectclass"
+    },
+    "errorCode": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Errorcode"
+    },
+    "kind": {
+      "enum": [
+        "probe",
+        "call",
+        "reconcile",
+        "close"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "operationId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Operationid",
+      "type": "string"
+    },
+    "resultAvailable": {
+      "title": "Resultavailable",
+      "type": "boolean"
+    },
+    "runId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Runid"
+    },
+    "serverId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Serverid"
+    },
+    "status": {
+      "enum": [
+        "prepared",
+        "awaiting_decision",
+        "approved",
+        "rejected",
+        "queued",
+        "claimed",
+        "dispatch_armed",
+        "running",
+        "succeeded",
+        "failed",
+        "canceled",
+        "unknown",
+        "blocked"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "statusVersion": {
+      "minimum": 1,
+      "title": "Statusversion",
+      "type": "integer"
+    },
+    "toolBindingId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Toolbindingid"
+    }
+  },
+  "required": [
+    "operationId",
+    "kind",
+    "status",
+    "statusVersion",
+    "resultAvailable"
+  ],
+  "title": "McpOperationView",
+  "type": "object"
+}

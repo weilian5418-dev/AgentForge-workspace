@@ -33,6 +33,20 @@
       "title": "Authstatus",
       "type": "string"
     },
+    "concurrency": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Concurrency"
+    },
     "configHash": {
       "pattern": "^[0-9a-f]{64}$",
       "title": "Confighash",
@@ -43,6 +57,36 @@
       "minLength": 1,
       "title": "Configversion",
       "type": "string"
+    },
+    "environmentId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Environmentid"
+    },
+    "id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Id"
     },
     "installationId": {
       "maxLength": 128,
@@ -66,6 +110,20 @@
       "default": null,
       "title": "Lastvalidationid"
     },
+    "name": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Name"
+    },
     "profileId": {
       "maxLength": 128,
       "minLength": 1,
@@ -87,6 +145,20 @@
       "default": null,
       "description": "Secure reference only; never a copied native long-lived secret.",
       "title": "Secretref"
+    },
+    "timeout": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Timeout"
     }
   },
   "required": [

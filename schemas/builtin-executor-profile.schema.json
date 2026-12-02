@@ -1,0 +1,238 @@
+{
+  "$defs": {
+    "BuiltinDelegationPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "maxChildren": {
+          "default": 0,
+          "maximum": 0,
+          "minimum": 0,
+          "title": "Maxchildren",
+          "type": "integer"
+        },
+        "maxConcurrentChildren": {
+          "default": 0,
+          "maximum": 0,
+          "minimum": 0,
+          "title": "Maxconcurrentchildren",
+          "type": "integer"
+        },
+        "maxDepth": {
+          "default": 0,
+          "maximum": 0,
+          "minimum": 0,
+          "title": "Maxdepth",
+          "type": "integer"
+        }
+      },
+      "title": "BuiltinDelegationPolicy",
+      "type": "object"
+    },
+    "BuiltinExecutorLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "maxConcurrentTools": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 1,
+          "title": "Maxconcurrenttools",
+          "type": "integer"
+        },
+        "maxExecutionSeconds": {
+          "default": 1800,
+          "maximum": 86400,
+          "minimum": 1,
+          "title": "Maxexecutionseconds",
+          "type": "integer"
+        },
+        "maxModelCalls": {
+          "default": 20,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Maxmodelcalls",
+          "type": "integer"
+        },
+        "maxRepeatedFailure": {
+          "default": 3,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Maxrepeatedfailure",
+          "type": "integer"
+        },
+        "maxToolSteps": {
+          "default": 40,
+          "maximum": 400,
+          "minimum": 1,
+          "title": "Maxtoolsteps",
+          "type": "integer"
+        },
+        "maxWaitSeconds": {
+          "default": 86400,
+          "maximum": 604800,
+          "minimum": 1,
+          "title": "Maxwaitseconds",
+          "type": "integer"
+        }
+      },
+      "title": "BuiltinExecutorLimits",
+      "type": "object"
+    },
+    "BuiltinFeatureFlags": {
+      "additionalProperties": false,
+      "properties": {
+        "deepAgents": {
+          "default": false,
+          "title": "Deepagents",
+          "type": "boolean"
+        },
+        "mcp": {
+          "default": false,
+          "title": "Mcp",
+          "type": "boolean"
+        },
+        "retrieval": {
+          "default": false,
+          "title": "Retrieval",
+          "type": "boolean"
+        }
+      },
+      "title": "BuiltinFeatureFlags",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Immutable configuration snapshot for one builtin executor registration.",
+  "properties": {
+    "checkpointFormatVersion": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Checkpointformatversion",
+      "type": "integer"
+    },
+    "configHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Confighash",
+      "type": "string"
+    },
+    "configVersion": {
+      "minimum": 1,
+      "title": "Configversion",
+      "type": "integer"
+    },
+    "contextPolicyRef": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Contextpolicyref"
+    },
+    "delegation": {
+      "$ref": "#/$defs/BuiltinDelegationPolicy"
+    },
+    "enabled": {
+      "default": false,
+      "title": "Enabled",
+      "type": "boolean"
+    },
+    "engine": {
+      "const": "langchain_bounded_v1",
+      "default": "langchain_bounded_v1",
+      "title": "Engine",
+      "type": "string"
+    },
+    "executionEnvironment": {
+      "const": "host_authorized",
+      "default": "host_authorized",
+      "title": "Executionenvironment",
+      "type": "string"
+    },
+    "features": {
+      "$ref": "#/$defs/BuiltinFeatureFlags"
+    },
+    "frameworkFingerprint": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Frameworkfingerprint",
+      "type": "string"
+    },
+    "limits": {
+      "$ref": "#/$defs/BuiltinExecutorLimits"
+    },
+    "policyRefs": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Policyrefs",
+      "type": "array"
+    },
+    "profileId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Profileid",
+      "type": "string"
+    },
+    "providerProfileRef": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Providerprofileref"
+    },
+    "summaryPolicyRef": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Summarypolicyref"
+    },
+    "toolsetVersion": {
+      "default": "builtin-restricted-v1",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Toolsetversion",
+      "type": "string"
+    }
+  },
+  "required": [
+    "profileId",
+    "configVersion",
+    "configHash",
+    "frameworkFingerprint"
+  ],
+  "title": "BuiltinExecutorProfile",
+  "type": "object"
+}

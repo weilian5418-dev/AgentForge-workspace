@@ -260,6 +260,69 @@ class PlanningService:
             expected_current=body.expected_plan_version,
         )
 
+    def propose_from_template(
+        self,
+        run_id: str,
+        trusted_proposal: object,
+        *,
+        expected_status_version: int,
+        expected_plan_version: int | None,
+    ) -> PlanResponse:
+        """Persist a template-domain trusted PlanSpec via the normal proposal kernel.
+
+        Callers must be the template application service. Arbitrary HTTP PlanSpec
+        bodies must not reach this method.
+        """
+        from agentforge.templates.compiler import TrustedTemplateProposal
+
+        if not isinstance(trusted_proposal, TrustedTemplateProposal):
+            raise PlanningError(
+                "untrusted_template_proposal",
+                "propose_from_template only accepts TrustedTemplateProposal",
+            )
+        run = self._lock_run(run_id)
+        if run.status_version != expected_status_version:
+            raise PlanningError("status_version_conflict", "Run statusVersion mismatch")
+        if run.plan_version != expected_plan_version:
+            raise PlanningError("plan_version_conflict", "expectedPlanVersion mismatch")
+        if run.status not in {"planning", "awaiting_confirmation", "blocked", "draft", "preflight"}:
+            raise PlanningError("invalid_state", f"Cannot apply template in status={run.status}")
+        if trusted_proposal.spec.baseline_id != run.baseline_id or set(
+            trusted_proposal.spec.input_ids
+        ) != set(run.input_refs or []):
+            raise PlanningError("context_changed", "Template proposal must use pinned inputs")
+
+        self._supersede_pending_confirmations(run)
+        proposal_id = f"prop_{uuid.uuid4().hex[:16]}"
+        draft = trusted_proposal.spec
+        self.repo.add_proposal(
+            PlanProposalRow(
+                id=proposal_id,
+                run_id=run.id,
+                context_id=f"tmplctx_{trusted_proposal.template_version_id}",
+                source="template",
+                model_call_id=None,
+                draft_json=draft.model_dump(mode="json", by_alias=True),
+                diagnostics_json=[
+                    {
+                        "templateVersionId": trusted_proposal.template_version_id,
+                        "templateContentHash": trusted_proposal.template_content_hash,
+                        "previewHash": trusted_proposal.preview_hash,
+                        **trusted_proposal.source_metadata,
+                    }
+                ],
+                status="active",
+                created_at=_now(),
+            )
+        )
+        return self._persist_compiled_revision(
+            run,
+            draft,
+            context_id=f"tmplctx_{trusted_proposal.template_version_id}",
+            summary=trusted_proposal.summary[:4096],
+            expected_current=expected_plan_version if expected_plan_version is not None else 0,
+        )
+
     def put_assignments(
         self,
         run_id: str,

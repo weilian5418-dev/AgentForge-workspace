@@ -35,11 +35,15 @@ def _display_name_ok(name: str) -> bool:
 
 
 def next_input_version(session: Session, project_id: str, original_name: str) -> int:
+    """Next version for a display name across *all* historical statuses.
+
+    Soft-deleted (``orphaned``) rows keep their version for unique constraints;
+    rebuilds after delete must continue the sequence instead of restarting at 1.
+    """
     current = session.scalar(
         select(func.max(ProjectInputRow.input_version)).where(
             ProjectInputRow.project_id == project_id,
             ProjectInputRow.original_name == original_name,
-            ProjectInputRow.status == "available",
         )
     )
     return int(current or 0) + 1

@@ -20,18 +20,62 @@ class Settings(BaseSettings):
     port: int = Field(default=8765, ge=1024, le=65535)
     state_dir: Path = Path(".agentforge")
     run_mode: RunMode = "dev"
+    # Exact Origin allowlist for browser clients (comma-separated in env).
+    # Empty = reject any request that sends Origin (CLI/no-Origin still allowed).
+    # Dev example: http://127.0.0.1:5173 — never bake deliverable origins into defaults.
+    allowed_origins: list[str] = Field(default_factory=list)
+    # Optional SPA build directory for same-origin hosting (index.html + assets/).
+    frontend_dist_dir: Path | None = None
     api_token: SecretStr | None = Field(default=None, repr=False)
     database_url: SecretStr | None = Field(default=None, repr=False)
     # Driver/worker URL with queue schema DML. API role alone cannot enqueue.
     queue_database_url: SecretStr | None = Field(default=None, repr=False)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
-    expected_alembic_revision: str = "20261112_0018"
+    expected_alembic_revision: str = "20261115_0030"
+    # D17 / BE-13: optional platform builtin executor. Default off — listing
+    # config never starts sessions, workers, or model calls.
+    builtin_executor_enabled: bool = False
+    # Interview/default: arbitrary host PowerShell terminal commands stay off.
+    # Structured execution uses /api/v1/runner tickets + registered profiles.
+    host_terminal_commands_enabled: bool = False
+    # Adapter ProcessSupervisor keeps live Job/Popen handles in-process only.
+    # Default requires a single sticky control worker for start/stop/inspect of
+    # the same executionRef. Multi-worker routing is not implemented.
+    execution_supervisor_single_worker: bool = True
 
     @field_validator("internal_signing_key")
     @classmethod
     def valid_internal_key(cls, value: SecretStr | None) -> SecretStr | None:
         if value is not None and len(value.get_secret_value()) < 32:
             raise ValueError("Internal signing key must contain at least 32 characters")
+        return value
+
+    @field_validator("allowed_origins", mode="before")
+    @classmethod
+    def split_allowed_origins(cls, value: object) -> list[str]:
+        if value is None or value == "":
+            return []
+        if isinstance(value, str):
+            return [item.strip() for item in value.split(",") if item.strip()]
+        if isinstance(value, list):
+            return [str(item).strip() for item in value if str(item).strip()]
+        raise ValueError("allowed_origins must be a list or comma-separated string")
+
+    @field_validator("allowed_origins")
+    @classmethod
+    def validate_allowed_origins(cls, value: list[str]) -> list[str]:
+        for origin in value:
+            if not origin.startswith(("http://", "https://")):
+                raise ValueError(f"Origin must be an absolute http(s) URL: {origin}")
+            if origin.endswith("/"):
+                raise ValueError(f"Origin must not end with a slash: {origin}")
+        return value
+
+    @field_validator("frontend_dist_dir", mode="before")
+    @classmethod
+    def empty_frontend_dist_dir(cls, value: object) -> object:
+        if value == "" or value is None:
+            return None
         return value
 
     @field_validator("api_token")

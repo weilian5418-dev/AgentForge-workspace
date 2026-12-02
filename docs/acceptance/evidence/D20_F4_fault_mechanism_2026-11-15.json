@@ -1,0 +1,176 @@
+{
+  "kind": "d20_f4_fault_mechanism",
+  "admission": "blocked",
+  "unauthorizedBackupBlocked": true,
+  "interrupt": {
+    "ok": true,
+    "status": "injected",
+    "target": "worker",
+    "note": "caller must observe real process/file/operation state"
+  },
+  "native": {
+    "ok": false,
+    "blockers": [
+      "missing_approve_chain",
+      "missing_reject_chain"
+    ],
+    "chains": {},
+    "status": "needs_verification"
+  },
+  "quiescent": {
+    "ok": true,
+    "blockers": []
+  },
+  "recovery": {
+    "ok": true,
+    "blockers": []
+  },
+  "outcomes": {
+    "F-01": "passed",
+    "F-02": "passed",
+    "F-03": "blocked",
+    "F-04": "blocked",
+    "F-05": "blocked",
+    "F-06": "blocked",
+    "F-07": "passed",
+    "F-08": "blocked",
+    "F-09": "blocked",
+    "F-10": "blocked",
+    "F-11": "blocked",
+    "F-12": "passed",
+    "F-13": "blocked",
+    "F-14": "blocked",
+    "F-15": "blocked",
+    "F-16": "blocked",
+    "F-17": "blocked",
+    "F-18": "blocked",
+    "F-19": "blocked",
+    "F-20": "blocked"
+  },
+  "fault": {
+    "ok": false,
+    "status": "needs_verification",
+    "blockers": [
+      "fault_gap:F-03:blocked",
+      "fault_gap:F-04:blocked",
+      "fault_gap:F-05:blocked",
+      "fault_gap:F-06:blocked",
+      "fault_gap:F-08:blocked",
+      "fault_gap:F-09:blocked",
+      "fault_gap:F-10:blocked",
+      "fault_gap:F-11:blocked",
+      "fault_gap:F-13:blocked",
+      "fault_gap:F-14:blocked",
+      "fault_gap:F-15:blocked",
+      "fault_gap:F-16:blocked",
+      "fault_gap:F-17:blocked",
+      "fault_gap:F-18:blocked",
+      "fault_gap:F-19:blocked",
+      "fault_gap:F-20:blocked"
+    ],
+    "results": [
+      {
+        "requirementId": "F-01",
+        "window": "fault_window_01",
+        "outcome": "passed"
+      },
+      {
+        "requirementId": "F-02",
+        "window": "fault_window_02",
+        "outcome": "passed"
+      },
+      {
+        "requirementId": "F-03",
+        "window": "fault_window_03",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-04",
+        "window": "fault_window_04",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-05",
+        "window": "fault_window_05",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-06",
+        "window": "fault_window_06",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-07",
+        "window": "fault_window_07",
+        "outcome": "passed"
+      },
+      {
+        "requirementId": "F-08",
+        "window": "fault_window_08",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-09",
+        "window": "fault_window_09",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-10",
+        "window": "fault_window_10",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-11",
+        "window": "fault_window_11",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-12",
+        "window": "fault_window_12",
+        "outcome": "passed"
+      },
+      {
+        "requirementId": "F-13",
+        "window": "fault_window_13",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-14",
+        "window": "fault_window_14",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-15",
+        "window": "fault_window_15",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-16",
+        "window": "fault_window_16",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-17",
+        "window": "fault_window_17",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-18",
+        "window": "fault_window_18",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-19",
+        "window": "fault_window_19",
+        "outcome": "blocked"
+      },
+      {
+        "requirementId": "F-20",
+        "window": "fault_window_20",
+        "outcome": "blocked"
+      }
+    ],
+    "denominator": 20
+  },
+  "note": "isolation mechanism cells exercised; full F-01～F-20 real fault injection remains blocked where unsupported"
+}

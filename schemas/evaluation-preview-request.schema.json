@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "caseIds": {
+      "anyOf": [
+        {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Caseids"
+    },
+    "execute": {
+      "default": false,
+      "title": "Execute",
+      "type": "boolean"
+    },
+    "repeatsPerStrategy": {
+      "default": 2,
+      "maximum": 20,
+      "minimum": 1,
+      "title": "Repeatsperstrategy",
+      "type": "integer"
+    },
+    "scheduleSeed": {
+      "default": 17,
+      "title": "Scheduleseed",
+      "type": "integer"
+    },
+    "strategies": {
+      "items": {
+        "enum": [
+          "single",
+          "team",
+          "suggested"
+        ],
+        "type": "string"
+      },
+      "title": "Strategies",
+      "type": "array"
+    },
+    "suiteId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Suiteid",
+      "type": "string"
+    },
+    "suiteVersion": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Suiteversion",
+      "type": "string"
+    }
+  },
+  "required": [
+    "suiteId",
+    "suiteVersion"
+  ],
+  "title": "EvaluationPreviewRequest",
+  "type": "object"
+}

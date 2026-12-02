@@ -39,12 +39,15 @@ def propose_plan(engine: Any, settings: Any, run_id: str, request: PlanProposalR
             raise PlanningError("invalid_state", "Cannot plan while execution is active")
         provider = run.planning_provider_profile_id
         if request.source == "auto" and not provider:
+            # ApiInputModel accepts camelCase aliases only; use model_copy
+            # (field names) instead of reconstructing with snake_case kwargs.
             return PlanningService(uow.session).propose(
                 run_id,
-                PlanProposalRequest(
-                    source="rules",
-                    note="Auto selected rules: no planning provider configured",
-                    idempotency_key=request.idempotency_key,
+                request.model_copy(
+                    update={
+                        "source": "rules",
+                        "note": "Auto selected rules: no planning provider configured",
+                    }
                 ),
             )
         if not provider or not request.grant_id or not request.idempotency_key:

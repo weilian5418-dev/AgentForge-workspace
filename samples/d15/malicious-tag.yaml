@@ -1,0 +1,8 @@
+schemaVersion: "3"
+name: !!str tagged
+description: "explicit tag should fail"
+plan:
+  goal: "x"
+  roles: []
+  workPackages: []
+  stages: []

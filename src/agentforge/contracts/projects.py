@@ -61,6 +61,31 @@ class ProjectResponse(ContractModel):
     updated_at: UtcDateTime
 
 
+class ProjectSummary(ContractModel):
+    """List-row projection — no secret paths beyond the authorized root display."""
+
+    id: OpaqueId
+    # ``name`` is the stable, display-oriented field consumed by the web UI.
+    # Keep ``display_name`` for API clients that use the domain vocabulary.
+    name: str | None = None
+    display_name: str | None = None
+    branch: str | None = None
+    root_path: ShortText
+    grant_status: ShortText
+    environment_id: OpaqueId
+    current_baseline_id: OpaqueId | None = None
+    baseline_status: ShortText | None = None
+    revision: ResourceRevision
+    created_at: UtcDateTime
+    updated_at: UtcDateTime
+
+
+class ProjectListResponse(ContractModel):
+    items: list[ProjectSummary] = Field(default_factory=list, max_length=100)
+    next_cursor: ShortText | None = None
+    limit: int = Field(ge=1, le=100, strict=True)
+
+
 class ProjectInputCreateRequest(ApiInputModel):
     """Metadata accompanying multipart upload (stream is the authority)."""
 

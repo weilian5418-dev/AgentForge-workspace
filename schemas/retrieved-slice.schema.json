@@ -1,0 +1,239 @@
+{
+  "$defs": {
+    "CoverageSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "evidenceStatus": {
+          "default": "not_verified",
+          "enum": [
+            "verified",
+            "not_verified",
+            "not_run",
+            "unavailable",
+            "legacy_incomplete"
+          ],
+          "title": "Evidencestatus",
+          "type": "string"
+        },
+        "matchedFiles": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Matchedfiles",
+          "type": "integer"
+        },
+        "quality": {
+          "enum": [
+            "complete",
+            "partial",
+            "text_only",
+            "excluded",
+            "unavailable"
+          ],
+          "title": "Quality",
+          "type": "string"
+        },
+        "reasonCode": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasoncode"
+        },
+        "scannedFiles": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Scannedfiles",
+          "type": "integer"
+        },
+        "statusSemantics": {
+          "default": "current",
+          "enum": [
+            "current",
+            "legacy"
+          ],
+          "title": "Statussemantics",
+          "type": "string"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "quality"
+      ],
+      "title": "CoverageSummary",
+      "type": "object"
+    },
+    "SliceRange": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "endLine": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endline"
+        },
+        "pageIndex": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pageindex"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "startLine": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Startline"
+        },
+        "symbolKey": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbolkey"
+        },
+        "unit": {
+          "enum": [
+            "byte",
+            "line",
+            "page",
+            "symbol"
+          ],
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "start",
+        "end"
+      ],
+      "title": "SliceRange",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "contentHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Contenthash",
+      "type": "string"
+    },
+    "coverage": {
+      "$ref": "#/$defs/CoverageSummary"
+    },
+    "extractorVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Extractorversion",
+      "type": "string"
+    },
+    "fileId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Fileid",
+      "type": "string"
+    },
+    "range": {
+      "$ref": "#/$defs/SliceRange"
+    },
+    "sliceRef": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sliceref",
+      "type": "string"
+    },
+    "sourceBindingHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sourcebindinghash",
+      "type": "string"
+    },
+    "sourceSnapshotId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sourcesnapshotid",
+      "type": "string"
+    },
+    "text": {
+      "anyOf": [
+        {
+          "maxLength": 65536,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Text"
+    },
+    "textHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Texthash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sliceRef",
+    "sourceSnapshotId",
+    "sourceBindingHash",
+    "fileId",
+    "contentHash",
+    "range",
+    "textHash",
+    "extractorVersion",
+    "coverage"
+  ],
+  "title": "RetrievedSlice",
+  "type": "object"
+}

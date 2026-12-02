@@ -1,0 +1,38 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorizationAck": {
+      "default": false,
+      "title": "Authorizationack",
+      "type": "boolean"
+    },
+    "budgetAck": {
+      "default": false,
+      "title": "Budgetack",
+      "type": "boolean"
+    },
+    "planHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Planhash",
+      "type": "string"
+    },
+    "planId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Planid",
+      "type": "string"
+    },
+    "realProductAck": {
+      "default": false,
+      "title": "Realproductack",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "planId",
+    "planHash"
+  ],
+  "title": "EvaluationStartRequest",
+  "type": "object"
+}

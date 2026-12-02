@@ -1,0 +1,407 @@
+{
+  "kind": "d20_f1_evidence_bind",
+  "candidateId": "cand_2a502a075c5d46b7ab0635b1a7f756a7",
+  "evaluation": {
+    "evaluationId": "geval_17f1085eccef4d8ab8983df395461442",
+    "decision": "needs_fix",
+    "candidateId": "cand_2a502a075c5d46b7ab0635b1a7f756a7",
+    "scopeHash": "b477d41b1c0824aef18ce0d1e66ffff194c44e2677d0fee8a6a18dd4b065dae8",
+    "evidenceSetHash": "5ffe33f00ea0b1770e9ace74921f1ee5d3d1547da424aab9a1da28fa0fc294d3",
+    "findings": [
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-01",
+        "requirementId": "F-01"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-02",
+        "requirementId": "F-02"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-03",
+        "requirementId": "F-03"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-04",
+        "requirementId": "F-04"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-05",
+        "requirementId": "F-05"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-06",
+        "requirementId": "F-06"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-07",
+        "requirementId": "F-07"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-08",
+        "requirementId": "F-08"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-09",
+        "requirementId": "F-09"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-10",
+        "requirementId": "F-10"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-11",
+        "requirementId": "F-11"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-12",
+        "requirementId": "F-12"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-13",
+        "requirementId": "F-13"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-14",
+        "requirementId": "F-14"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-15",
+        "requirementId": "F-15"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-16",
+        "requirementId": "F-16"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-17",
+        "requirementId": "F-17"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-18",
+        "requirementId": "F-18"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-19",
+        "requirementId": "F-19"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for F-20",
+        "requirementId": "F-20"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-01",
+        "requirementId": "FR-01"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-02",
+        "requirementId": "FR-02"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-03",
+        "requirementId": "FR-03"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-04",
+        "requirementId": "FR-04"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-05",
+        "requirementId": "FR-05"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-08",
+        "requirementId": "FR-08"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-09",
+        "requirementId": "FR-09"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-10",
+        "requirementId": "FR-10"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-13",
+        "requirementId": "FR-13"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-14",
+        "requirementId": "FR-14"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-15",
+        "requirementId": "FR-15"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-16",
+        "requirementId": "FR-16"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-18",
+        "requirementId": "FR-18"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-19",
+        "requirementId": "FR-19"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-20",
+        "requirementId": "FR-20"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-21",
+        "requirementId": "FR-21"
+      },
+      {
+        "code": "missing_required_result",
+        "severity": "gap",
+        "detail": "no case result for FR-22",
+        "requirementId": "FR-22"
+      },
+      {
+        "code": "required_gap:blocked",
+        "severity": "gap",
+        "detail": "case_FR-12_e4:blocked",
+        "requirementId": "FR-12"
+      },
+      {
+        "code": "required_gap:blocked",
+        "severity": "gap",
+        "detail": "case_FR-26_e4:blocked",
+        "requirementId": "FR-26"
+      },
+      {
+        "code": "open_p1:def_native_unsupported",
+        "severity": "blocker",
+        "detail": "native approval roundtrip unsupported on T0 products",
+        "requirementId": null
+      }
+    ],
+    "releaseEligible": false,
+    "published": false,
+    "actualReleaseDecisionRecorded": false,
+    "schemaVersion": "1"
+  },
+  "summary": {
+    "kind": "d20_release_readiness_summary",
+    "source": "engineering_record",
+    "decision": "needs_fix",
+    "releaseEligible": false,
+    "published": false,
+    "actualReleaseDecisionRecorded": false,
+    "candidateId": "cand_2a502a075c5d46b7ab0635b1a7f756a7",
+    "scopeHash": "b477d41b1c0824aef18ce0d1e66ffff194c44e2677d0fee8a6a18dd4b065dae8",
+    "evidenceSetHash": "5ffe33f00ea0b1770e9ace74921f1ee5d3d1547da424aab9a1da28fa0fc294d3",
+    "indexHash": "7aea69c47515d2736a3406d6c517e4475e20898cd03ea78cdaa50eeef8473cb0",
+    "findingsCount": 40,
+    "supportOk": null,
+    "claimsOk": null,
+    "note": "not a release approval; user decides merge/sign/distribute separately"
+  },
+  "indexHash": "7aea69c47515d2736a3406d6c517e4475e20898cd03ea78cdaa50eeef8473cb0",
+  "gateFile": "d:\\AgentForge\\.agentforge\\t0\\runtime\\qa\\geval_17f1085eccef4d8ab8983df395461442.gate.json",
+  "native": {
+    "ok": false,
+    "blockers": [
+      "missing_approve_chain",
+      "missing_reject_chain"
+    ],
+    "chains": {},
+    "status": "needs_verification"
+  },
+  "fault": {
+    "ok": false,
+    "status": "not_run",
+    "blockers": [
+      "execute=false"
+    ],
+    "results": [],
+    "note": "fault injection requires authorized execute in isolation"
+  },
+  "coverage": {
+    "ok": false,
+    "requirements": {
+      "ok": false,
+      "missingRequirementIds": [
+        "F-01",
+        "F-02",
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-06",
+        "F-07",
+        "F-08",
+        "F-09",
+        "F-10",
+        "F-11",
+        "F-12",
+        "F-13",
+        "F-14",
+        "F-15",
+        "F-16",
+        "F-17",
+        "F-18",
+        "F-19",
+        "F-20",
+        "FR-01",
+        "FR-02",
+        "FR-03",
+        "FR-04",
+        "FR-05",
+        "FR-08",
+        "FR-09",
+        "FR-10",
+        "FR-13",
+        "FR-14",
+        "FR-15",
+        "FR-16",
+        "FR-18",
+        "FR-19",
+        "FR-20",
+        "FR-21",
+        "FR-22",
+        "OPS-01",
+        "R-21"
+      ],
+      "denominator": 49,
+      "executed": 10,
+      "note": "unknown/not_run remain in denominator — cannot drop"
+    },
+    "missingCellIds": [
+      "case_F-01_primary__env_unspecified_product__env_unspecified",
+      "case_F-02_primary__env_unspecified_product__env_unspecified",
+      "case_F-03_primary__env_unspecified_product__env_unspecified",
+      "case_F-04_primary__env_unspecified_product__env_unspecified",
+      "case_F-05_primary__env_unspecified_product__env_unspecified",
+      "case_F-06_primary__env_unspecified_product__env_unspecified",
+      "case_F-07_primary__env_unspecified_product__env_unspecified",
+      "case_F-08_primary__env_unspecified_product__env_unspecified",
+      "case_F-09_primary__env_unspecified_product__env_unspecified",
+      "case_F-10_primary__env_unspecified_product__env_unspecified",
+      "case_F-11_primary__env_unspecified_product__env_unspecified",
+      "case_F-12_primary__env_unspecified_product__env_unspecified",
+      "case_F-13_primary__env_unspecified_product__env_unspecified",
+      "case_F-14_primary__env_unspecified_product__env_unspecified",
+      "case_F-15_primary__env_unspecified_product__env_unspecified",
+      "case_F-16_primary__env_unspecified_product__env_unspecified",
+      "case_F-17_primary__env_unspecified_product__env_unspecified",
+      "case_F-18_primary__env_unspecified_product__env_unspecified",
+      "case_F-19_primary__env_unspecified_product__env_unspecified",
+      "case_F-20_primary__env_unspecified_product__env_unspecified",
+      "case_FR-01_primary__env_unspecified_product__env_unspecified",
+      "case_FR-02_primary__env_unspecified_product__env_unspecified",
+      "case_FR-03_primary__env_unspecified_product__env_unspecified",
+      "case_FR-04_primary__env_unspecified_product__env_unspecified",
+      "case_FR-05_primary__env_unspecified_product__env_unspecified",
+      "case_FR-06_primary__env_unspecified_product__env_unspecified",
+      "case_FR-07_primary__env_unspecified_product__env_unspecified",
+      "case_FR-08_primary__env_unspecified_product__env_unspecified",
+      "case_FR-09_primary__env_unspecified_product__env_unspecified",
+      "case_FR-10_primary__env_unspecified_product__env_unspecified",
+      "case_FR-11_primary__env_unspecified_product__env_unspecified",
+      "case_FR-12_primary__env_unspecified_product__env_unspecified",
+      "case_FR-13_primary__env_unspecified_product__env_unspecified",
+      "case_FR-14_primary__env_unspecified_product__env_unspecified",
+      "case_FR-15_primary__env_unspecified_product__env_unspecified",
+      "case_FR-16_primary__env_unspecified_product__env_unspecified",
+      "case_FR-17_primary__env_unspecified_product__env_unspecified",
+      "case_FR-18_primary__env_unspecified_product__env_unspecified",
+      "case_FR-19_primary__env_unspecified_product__env_unspecified",
+      "case_FR-20_primary__env_unspecified_product__env_unspecified",
+      "case_FR-21_primary__env_unspecified_product__env_unspecified",
+      "case_FR-22_primary__env_unspecified_product__env_unspecified",
+      "case_FR-23_primary__env_unspecified_product__env_unspecified",
+      "case_FR-24_primary__env_unspecified_product__env_unspecified",
+      "case_FR-25_primary__env_unspecified_product__env_unspecified",
+      "case_FR-26_primary__env_unspecified_product__env_unspecified",
+      "case_FR-27_primary__env_unspecified_product__env_unspecified",
+      "case_OPS-01_primary__env_unspecified_product__env_unspecified",
+      "case_QF-01__cross",
+      "case_QF-02__cross",
+      "case_QF-03__cross",
+      "case_QF-04__cross",
+      "case_QF-05__cross",
+      "case_QF-06__cross",
+      "case_QF-07__cross",
+      "case_R-21_primary__env_unspecified_product__env_unspecified"
+    ],
+    "cellDenominator": 57,
+    "cellsExecuted": 0,
+    "unknownRequirementIds": [],
+    "silentShrinkSuspected": true,
+    "note": "cannot mark coverage complete by deleting not_run cells"
+  },
+  "note": "functional evidence bind; not release admission"
+}

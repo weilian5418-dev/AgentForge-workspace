@@ -1,0 +1,298 @@
+{
+  "$defs": {
+    "ContextPackMember": {
+      "additionalProperties": false,
+      "properties": {
+        "bytesBudget": {
+          "maximum": 65536,
+          "minimum": 0,
+          "title": "Bytesbudget",
+          "type": "integer"
+        },
+        "contentHash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Contenthash",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "sliceRef": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Sliceref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sliceRef",
+        "contentHash",
+        "reason",
+        "bytesBudget"
+      ],
+      "title": "ContextPackMember",
+      "type": "object"
+    },
+    "RetrievalActor": {
+      "additionalProperties": false,
+      "properties": {
+        "actorKind": {
+          "enum": [
+            "user",
+            "agent",
+            "worker"
+          ],
+          "title": "Actorkind",
+          "type": "string"
+        },
+        "assignmentVersion": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assignmentversion"
+        },
+        "attemptId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attemptid"
+        },
+        "executionGeneration": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Executiongeneration"
+        },
+        "grantVersion": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Grantversion"
+        },
+        "instanceId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Instanceid"
+        },
+        "planVersion": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Planversion"
+        },
+        "principalId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Principalid",
+          "type": "string"
+        },
+        "projectId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Projectid",
+          "type": "string"
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runid"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "workPackageId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workpackageid"
+        }
+      },
+      "required": [
+        "actorKind",
+        "principalId",
+        "projectId"
+      ],
+      "title": "RetrievalActor",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "createdAt": {
+      "format": "date-time",
+      "title": "Createdat",
+      "type": "string"
+    },
+    "expiresAt": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expiresat"
+    },
+    "members": {
+      "items": {
+        "$ref": "#/$defs/ContextPackMember"
+      },
+      "maxItems": 64,
+      "title": "Members",
+      "type": "array"
+    },
+    "missingReads": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Missingreads",
+      "type": "array"
+    },
+    "packHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Packhash",
+      "type": "string"
+    },
+    "packId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Packid",
+      "type": "string"
+    },
+    "policyHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Policyhash",
+      "type": "string"
+    },
+    "recipientActor": {
+      "$ref": "#/$defs/RetrievalActor"
+    },
+    "runId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Runid",
+      "type": "string"
+    },
+    "sourceVersionsHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sourceversionshash",
+      "type": "string"
+    },
+    "status": {
+      "default": "ready",
+      "enum": [
+        "ready",
+        "partial",
+        "needs_input",
+        "blocked",
+        "expired",
+        "invalidated"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "packId",
+    "runId",
+    "recipientActor",
+    "sourceVersionsHash",
+    "policyHash",
+    "packHash",
+    "createdAt"
+  ],
+  "title": "ContextPack",
+  "type": "object"
+}

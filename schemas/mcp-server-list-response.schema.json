@@ -1,0 +1,117 @@
+{
+  "$defs": {
+    "McpServerSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "catalogStatus": {
+          "anyOf": [
+            {
+              "enum": [
+                "pending_review",
+                "active",
+                "stale",
+                "rejected"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Catalogstatus"
+        },
+        "configHash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Confighash",
+          "type": "string"
+        },
+        "configVersion": {
+          "minimum": 1,
+          "title": "Configversion",
+          "type": "integer"
+        },
+        "displayName": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Displayname",
+          "type": "string"
+        },
+        "serverId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Serverid",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "enabled",
+            "disabled"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "supportedProtocols": {
+          "items": {
+            "enum": [
+              "2025-11-25",
+              "2025-06-18",
+              "2025-03-26",
+              "2024-11-05"
+            ],
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Supportedprotocols",
+          "type": "array"
+        },
+        "transport": {
+          "enum": [
+            "streamable_http",
+            "stdio"
+          ],
+          "title": "Transport",
+          "type": "string"
+        }
+      },
+      "required": [
+        "serverId",
+        "displayName",
+        "transport",
+        "status",
+        "configVersion",
+        "configHash"
+      ],
+      "title": "McpServerSummary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/McpServerSummary"
+      },
+      "maxItems": 100,
+      "title": "Items",
+      "type": "array"
+    },
+    "nextCursor": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Nextcursor"
+    }
+  },
+  "title": "McpServerListResponse",
+  "type": "object"
+}

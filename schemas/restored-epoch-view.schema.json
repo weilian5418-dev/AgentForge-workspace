@@ -1,0 +1,58 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "deploymentEpoch": {
+      "minimum": 1,
+      "title": "Deploymentepoch",
+      "type": "integer"
+    },
+    "deploymentId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Deploymentid",
+      "type": "string"
+    },
+    "dispatchOpen": {
+      "default": false,
+      "title": "Dispatchopen",
+      "type": "boolean"
+    },
+    "installationId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Installationid",
+      "type": "string"
+    },
+    "legacyTokensValid": {
+      "default": false,
+      "title": "Legacytokensvalid",
+      "type": "boolean"
+    },
+    "restoreEpoch": {
+      "minimum": 1,
+      "title": "Restoreepoch",
+      "type": "integer"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "sourceMayStillBeOnline": {
+      "default": true,
+      "title": "Sourcemaystillbeonline",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "installationId",
+    "deploymentId",
+    "deploymentEpoch",
+    "restoreEpoch"
+  ],
+  "title": "RestoredEpochView",
+  "type": "object"
+}

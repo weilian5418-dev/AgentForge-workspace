@@ -1,0 +1,954 @@
+{
+  "$defs": {
+    "Criterion": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "required"
+      ],
+      "title": "Criterion",
+      "type": "object"
+    },
+    "TemplateArtifactBlueprint": {
+      "additionalProperties": false,
+      "properties": {
+        "criteria": {
+          "items": {
+            "$ref": "#/$defs/Criterion"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Criteria",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "independentReview": {
+          "title": "Independentreview",
+          "type": "boolean"
+        },
+        "kind": {
+          "enum": [
+            "code",
+            "markdown",
+            "pptx"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "relativePath": {
+          "title": "Relativepath",
+          "type": "string"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        },
+        "validators": {
+          "items": {
+            "$ref": "#/$defs/ValidatorSpec"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Validators",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "relativePath",
+        "required",
+        "criteria",
+        "validators",
+        "independentReview"
+      ],
+      "title": "TemplateArtifactBlueprint",
+      "type": "object"
+    },
+    "TemplateBudgetSuggestion": {
+      "additionalProperties": false,
+      "description": "Suggestion only — never a grant, reservation, or credential reference.",
+      "properties": {
+        "currency": {
+          "anyOf": [
+            {
+              "maxLength": 8,
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "maxCost": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9]\\d*)(\\.\\d{1,8})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxcost"
+        },
+        "maxTokens": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxtokens"
+        }
+      },
+      "title": "TemplateBudgetSuggestion",
+      "type": "object"
+    },
+    "TemplateDefaults": {
+      "additionalProperties": false,
+      "properties": {
+        "executionRequirement": {
+          "default": "container",
+          "enum": [
+            "container",
+            "host_authorized"
+          ],
+          "title": "Executionrequirement",
+          "type": "string"
+        },
+        "failurePolicy": {
+          "default": "dependency-aware",
+          "enum": [
+            "dependency-aware",
+            "layer-atomic"
+          ],
+          "title": "Failurepolicy",
+          "type": "string"
+        },
+        "maxRepairRounds": {
+          "default": 3,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Maxrepairrounds",
+          "type": "integer"
+        },
+        "routingMode": {
+          "default": "team",
+          "enum": [
+            "auto",
+            "single",
+            "team"
+          ],
+          "title": "Routingmode",
+          "type": "string"
+        }
+      },
+      "title": "TemplateDefaults",
+      "type": "object"
+    },
+    "TemplateDocumentV3": {
+      "additionalProperties": false,
+      "description": "Portable collaboration template — schemaVersion 3 only.",
+      "properties": {
+        "budgetSuggestion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TemplateBudgetSuggestion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "defaults": {
+          "$ref": "#/$defs/TemplateDefaults"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "inputSlots": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TemplateInputSlot"
+          },
+          "maxProperties": 64,
+          "title": "Inputslots",
+          "type": "object"
+        },
+        "name": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TemplateParameterSpecV3"
+          },
+          "maxProperties": 64,
+          "title": "Parameters",
+          "type": "object"
+        },
+        "plan": {
+          "$ref": "#/$defs/TemplatePlanBlueprint"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TemplateProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "schemaVersion": {
+          "const": "3",
+          "default": "3",
+          "title": "Schemaversion",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "plan"
+      ],
+      "title": "TemplateDocumentV3",
+      "type": "object"
+    },
+    "TemplateInputSlot": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "artifact",
+            "text",
+            "directory"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "required"
+      ],
+      "title": "TemplateInputSlot",
+      "type": "object"
+    },
+    "TemplateIntegrationCheckBlueprint": {
+      "additionalProperties": false,
+      "properties": {
+        "checkId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Checkid",
+          "type": "string"
+        },
+        "checkVersion": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Checkversion",
+          "type": "string"
+        },
+        "config": {
+          "additionalProperties": true,
+          "title": "Config",
+          "type": "object"
+        }
+      },
+      "required": [
+        "checkId",
+        "checkVersion"
+      ],
+      "title": "TemplateIntegrationCheckBlueprint",
+      "type": "object"
+    },
+    "TemplateIntegrationPolicyBlueprint": {
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/TemplateIntegrationCheckBlueprint"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Checks",
+          "type": "array"
+        },
+        "executionRequirement": {
+          "default": "container",
+          "enum": [
+            "container",
+            "host_authorized"
+          ],
+          "title": "Executionrequirement",
+          "type": "string"
+        },
+        "requiredReviewRoles": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Requiredreviewroles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "checks"
+      ],
+      "title": "TemplateIntegrationPolicyBlueprint",
+      "type": "object"
+    },
+    "TemplateParameterSpecV3": {
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 64,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "maxLength": {
+          "anyOf": [
+            {
+              "maximum": 16384,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxlength"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        },
+        "minLength": {
+          "anyOf": [
+            {
+              "maximum": 16384,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minlength"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "integer",
+            "boolean",
+            "relative_path"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "required"
+      ],
+      "title": "TemplateParameterSpecV3",
+      "type": "object"
+    },
+    "TemplatePlanBlueprint": {
+      "additionalProperties": false,
+      "properties": {
+        "constraints": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Constraints",
+          "type": "array"
+        },
+        "goal": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "integrationPolicy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TemplateIntegrationPolicyBlueprint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "roles": {
+          "items": {
+            "$ref": "#/$defs/TemplateRoleBlueprint"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Roles",
+          "type": "array"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/TemplateStageBlueprint"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Stages",
+          "type": "array"
+        },
+        "workPackages": {
+          "items": {
+            "$ref": "#/$defs/TemplateWorkPackageBlueprint"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Workpackages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "goal",
+        "roles",
+        "workPackages",
+        "stages"
+      ],
+      "title": "TemplatePlanBlueprint",
+      "type": "object"
+    },
+    "TemplateProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "claimedOutcome": {
+          "default": "unknown",
+          "enum": [
+            "unknown",
+            "partial",
+            "failed",
+            "accepted"
+          ],
+          "title": "Claimedoutcome",
+          "type": "string"
+        },
+        "kind": {
+          "default": "authored",
+          "enum": [
+            "authored",
+            "exported",
+            "migrated"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "title": "TemplateProvenance",
+      "type": "object"
+    },
+    "TemplateRoleBlueprint": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "independentReview": {
+          "title": "Independentreview",
+          "type": "boolean"
+        },
+        "readScopes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Readscopes",
+          "type": "array"
+        },
+        "requiredCapabilities": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Requiredcapabilities",
+          "type": "array"
+        },
+        "responsibilities": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Responsibilities",
+          "type": "string"
+        },
+        "writeScopes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Writescopes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "responsibilities",
+        "requiredCapabilities",
+        "independentReview"
+      ],
+      "title": "TemplateRoleBlueprint",
+      "type": "object"
+    },
+    "TemplateStageBlueprint": {
+      "additionalProperties": false,
+      "properties": {
+        "dependencies": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "gatePolicy": {
+          "$ref": "#/$defs/TemplateStageGateBlueprint"
+        },
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "requiredWorkPackages": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Requiredworkpackages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "gatePolicy"
+      ],
+      "title": "TemplateStageBlueprint",
+      "type": "object"
+    },
+    "TemplateStageGateBlueprint": {
+      "additionalProperties": false,
+      "description": "Portable gate policy — version is assigned by the new run, never imported.",
+      "properties": {
+        "conflictResolution": {
+          "default": "escalate_user",
+          "enum": [
+            "escalate_user",
+            "unanimous",
+            "majority"
+          ],
+          "title": "Conflictresolution",
+          "type": "string"
+        },
+        "maxRepairRounds": {
+          "default": 3,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Maxrepairrounds",
+          "type": "integer"
+        },
+        "policy": {
+          "default": "stage_atomic",
+          "enum": [
+            "stage_atomic",
+            "dependency_branch"
+          ],
+          "title": "Policy",
+          "type": "string"
+        },
+        "requireUserDecision": {
+          "default": false,
+          "title": "Requireuserdecision",
+          "type": "boolean"
+        },
+        "requiredReviewRoles": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Requiredreviewroles",
+          "type": "array"
+        }
+      },
+      "title": "TemplateStageGateBlueprint",
+      "type": "object"
+    },
+    "TemplateWorkPackageBlueprint": {
+      "additionalProperties": false,
+      "properties": {
+        "deliverables": {
+          "items": {
+            "$ref": "#/$defs/TemplateArtifactBlueprint"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Deliverables",
+          "type": "array"
+        },
+        "dependsOn": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Dependson",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "inputSlots": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Inputslots",
+          "type": "array"
+        },
+        "maxRepairRounds": {
+          "default": 3,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Maxrepairrounds",
+          "type": "integer"
+        },
+        "objective": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "ownerRoleId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Ownerroleid",
+          "type": "string"
+        },
+        "policyKey": {
+          "default": "restricted",
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Policykey",
+          "type": "string"
+        },
+        "readScopes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Readscopes",
+          "type": "array"
+        },
+        "stageId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Stageid",
+          "type": "string"
+        },
+        "writeScopes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Writescopes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "stageId",
+        "ownerRoleId",
+        "objective",
+        "deliverables"
+      ],
+      "title": "TemplateWorkPackageBlueprint",
+      "type": "object"
+    },
+    "ValidatorSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "config": {
+          "additionalProperties": true,
+          "title": "Config",
+          "type": "object"
+        },
+        "criterionIds": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Criterionids",
+          "type": "array"
+        },
+        "id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        },
+        "version": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "criterionIds",
+        "required"
+      ],
+      "title": "ValidatorSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "contentHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Contenthash",
+      "type": "string"
+    },
+    "document": {
+      "$ref": "#/$defs/TemplateDocumentV3"
+    },
+    "hashAlgoVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Hashalgoversion",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "3",
+      "default": "3",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "templateId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Templateid",
+      "type": "string"
+    },
+    "templateVersionId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Templateversionid",
+      "type": "string"
+    },
+    "versionNo": {
+      "minimum": 1,
+      "title": "Versionno",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "templateId",
+    "templateVersionId",
+    "versionNo",
+    "contentHash",
+    "hashAlgoVersion",
+    "document"
+  ],
+  "title": "TemplateVersionResponse",
+  "type": "object"
+}

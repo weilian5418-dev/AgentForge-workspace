@@ -12,6 +12,8 @@ from agentforge.contracts.delivery import (
     AcceptanceDecisionListResponse,
     AcceptanceDecisionRequest,
     AcceptanceResult,
+    DeliveryExportRequest,
+    DeliveryExportResult,
     DeliveryManifestView,
     DeliveryPointerView,
 )
@@ -24,6 +26,7 @@ from agentforge.delivery.acceptance import (
     load_manifest_payload,
     resolve_operation_status,
 )
+from agentforge.delivery.export import ExportError, export_delivery_to_project_root
 from agentforge.delivery.manifest import ManifestError, build_and_publish_manifest
 from agentforge.queries.authorization import AuthenticatedPrincipal, api_principal
 from agentforge.storage.database import create_database_engine
@@ -71,6 +74,21 @@ def _map_acceptance(exc: AcceptanceError) -> HTTPException:
     return HTTPException(status, f"{exc.code}: {exc.message}")
 
 
+def _map_export(exc: ExportError) -> HTTPException:
+    status = {
+        "run_not_found": 404,
+        "project_not_found": 404,
+        "unauthorized": 401,
+        "forbidden": 403,
+        "manifest_stale": 409,
+        "delivery_revision_conflict": 409,
+        "acceptance_required": 409,
+        "directory_identity_mismatch": 409,
+        "invalid_request": 400,
+    }.get(exc.code, 400)
+    return HTTPException(status, f"{exc.code}: {exc.message}")
+
+
 def _parse_delivery_if_match(value: str | None) -> int:
     if not value:
         raise HTTPException(428, "delivery_revision_conflict: If-Match required")
@@ -92,7 +110,7 @@ def get_delivery(
 ) -> DeliveryPointerView:
     engine = _require_engine(request, settings)
     with unit_of_work_connection(engine) as uow:
-        view = get_delivery_pointer(uow.session, run_id=run_id)
+        view = get_delivery_pointer(uow.session, run_id=run_id, state_dir=str(settings.state_dir))
     response.headers["ETag"] = f'"{view.etag}"'
     return view
 
@@ -211,12 +229,40 @@ def get_acceptance_history(
     return AcceptanceDecisionListResponse(items=items)
 
 
-@router.get("/operations/{operation_id}")
-def get_operation(
+@router.post(
+    "/runs/{run_id}/delivery-exports",
+    response_model=DeliveryExportResult,
+    status_code=201,
+)
+def post_delivery_export(
+    request: Request,
+    run_id: str,
+    body: DeliveryExportRequest,
+    settings: Annotated[Settings, Depends(_settings)],
+) -> DeliveryExportResult:
+    """Write accepted delivery members into the authorized project directory."""
+    engine = _require_engine(request, settings)
+    store = _store(settings)
+    try:
+        return export_delivery_to_project_root(
+            engine,
+            store,
+            settings,
+            principal=_principal(request),
+            run_id=run_id,
+            body=body,
+        )
+    except ExportError as exc:
+        raise _map_export(exc) from exc
+
+
+@router.get("/delivery/operations/{operation_id}")
+def get_delivery_operation(
     request: Request,
     operation_id: str,
     settings: Annotated[Settings, Depends(_settings)],
 ) -> dict[str, Any]:
+    """Namespaced delivery/integration operation status — not provider model ops."""
     engine = _require_engine(request, settings)
     try:
         with unit_of_work_connection(engine) as uow:

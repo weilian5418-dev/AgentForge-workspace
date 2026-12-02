@@ -56,6 +56,8 @@ class CandidateView(ContractModel):
 class VerifyCandidateRequest(ApiInputModel):
     candidate_id: OpaqueId
     validator_id: OpaqueId
+    # Formal document validators require version; baseline D06 profiles may omit it.
+    validator_version: ShortText | None = None
     # Agent self-reported status is ignored; registry runs the validator.
 
 

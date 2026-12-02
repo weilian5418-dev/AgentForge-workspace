@@ -1,0 +1,6 @@
+{
+  "task_goal": "修复 normalize_version 对空输入的处理，并补一条失败后能通过的回归测试。",
+  "source_dir": "src/",
+  "change_file": "src/version.py",
+  "test_file": "tests/test_version.py"
+}

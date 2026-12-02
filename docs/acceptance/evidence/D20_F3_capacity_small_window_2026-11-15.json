@@ -1,0 +1,108 @@
+{
+  "kind": "d20_f3_capacity_small_window",
+  "plan": {
+    "name": "f3-small-window",
+    "layer": "control_plane",
+    "loadModel": "open_loop_arrival_rate",
+    "arrivalRatePerSecond": 5.0,
+    "concurrency": null,
+    "historicalRunsTarget": 100,
+    "businessEventsTarget": 100000,
+    "windows": {
+      "warmupSeconds": 0.5,
+      "stableSeconds": 2.0,
+      "cooldownSeconds": 0.5
+    },
+    "abort": {
+      "maxWallSeconds": 15,
+      "fillSystemDisk": false
+    },
+    "realAgentClaimAllowed": false,
+    "note": "control_plane results must not be labeled as N real agents; metrics from open-loop vs concurrency models are not interchangeable"
+  },
+  "raw": {
+    "experimentId": "cap_00649f6eb42742f2abdffddb75d8e4a9",
+    "plannedRequests": 15,
+    "startedRequests": 15,
+    "lostRequests": 0,
+    "stableSuccesses": 10,
+    "stableFailures": 0,
+    "sampleCount": 10,
+    "aborted": false,
+    "abortReason": null,
+    "realAgentClaimAllowed": false
+  },
+  "analysis": {
+    "experimentId": "cap_00649f6eb42742f2abdffddb75d8e4a9",
+    "layer": "control_plane",
+    "loadModel": "open_loop_arrival_rate",
+    "environment": {
+      "sampledAtWindow": "current",
+      "os": "Windows",
+      "osRelease": "11",
+      "arch": "AMD64",
+      "pythonVersion": "3.13.12",
+      "cpuLogicalCount": 24,
+      "memoryTotalBytes": null,
+      "memoryAvailableBytes": null,
+      "memoryNote": "RSS vs private working set not equated; shared pages not summed",
+      "disk": null,
+      "apiWorkers": null,
+      "queueWorkers": null,
+      "containerLimits": "unknown",
+      "modelLocal": "unknown",
+      "cacheState": "unknown",
+      "otherWorkloads": "unknown",
+      "coverageGaps": [
+        "memory_psutil_unavailable"
+      ],
+      "note": "values are this sample window only; do not reuse historical GiB as current"
+    },
+    "latency": {
+      "sampleCount": 10,
+      "p95Seconds": 0.013558950007427479,
+      "method": "raw_sample_quantile"
+    },
+    "arrival": {
+      "planned": 15,
+      "started": 15,
+      "lost": 0
+    },
+    "concurrency": null,
+    "successes": 10,
+    "failures": 0,
+    "unfinished": 0,
+    "aborted": false,
+    "abortReason": null,
+    "verifiedBoundary": {
+      "claim": "environment_local_only",
+      "extrapolateToThousandsOfAgents": false,
+      "realAgentClaimAllowed": false
+    },
+    "realAgentClaimAllowed": false,
+    "note": "report concurrency/reject boundaries for this environment/config/workload only"
+  },
+  "environment": {
+    "sampledAtWindow": "current",
+    "os": "Windows",
+    "osRelease": "11",
+    "arch": "AMD64",
+    "pythonVersion": "3.13.12",
+    "cpuLogicalCount": 24,
+    "memoryTotalBytes": null,
+    "memoryAvailableBytes": null,
+    "memoryNote": "RSS vs private working set not equated; shared pages not summed",
+    "disk": null,
+    "apiWorkers": null,
+    "queueWorkers": null,
+    "containerLimits": "unknown",
+    "modelLocal": "unknown",
+    "cacheState": "unknown",
+    "otherWorkloads": "unknown",
+    "coverageGaps": [
+      "memory_psutil_unavailable"
+    ],
+    "note": "values are this sample window only; do not reuse historical GiB as current"
+  },
+  "note": "control_plane open-loop small window; not real_agent / not GoalSet pass"
+}

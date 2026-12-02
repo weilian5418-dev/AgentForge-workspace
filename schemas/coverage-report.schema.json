@@ -1,0 +1,60 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "detail": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
+    },
+    "measured": {
+      "default": false,
+      "title": "Measured",
+      "type": "boolean"
+    },
+    "sampleCount": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Samplecount",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "implemented",
+        "integrated",
+        "real_environment_verified",
+        "not_measured",
+        "unknown",
+        "unsupported",
+        "blocked",
+        "n_a"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "valueKind": {
+      "default": "unknown",
+      "enum": [
+        "actual",
+        "estimated",
+        "unknown",
+        "proxy"
+      ],
+      "title": "Valuekind",
+      "type": "string"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "title": "CoverageReport",
+  "type": "object"
+}

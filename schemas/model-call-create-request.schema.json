@@ -1,4 +1,53 @@
 {
+  "$defs": {
+    "ModelToolDef": {
+      "additionalProperties": false,
+      "properties": {
+        "function": {
+          "$ref": "#/$defs/ModelToolFunctionDef"
+        },
+        "type": {
+          "const": "function",
+          "default": "function",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "function"
+      ],
+      "title": "ModelToolDef",
+      "type": "object"
+    },
+    "ModelToolFunctionDef": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "title": "Parameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "description"
+      ],
+      "title": "ModelToolFunctionDef",
+      "type": "object"
+    }
+  },
   "additionalProperties": false,
   "properties": {
     "baselineIds": {
@@ -61,6 +110,11 @@
       "title": "Messages",
       "type": "array"
     },
+    "parallelToolCalls": {
+      "default": false,
+      "title": "Paralleltoolcalls",
+      "type": "boolean"
+    },
     "providerId": {
       "maxLength": 128,
       "minLength": 1,
@@ -78,6 +132,35 @@
       "default": false,
       "title": "Stream",
       "type": "boolean"
+    },
+    "toolChoice": {
+      "anyOf": [
+        {
+          "enum": [
+            "none",
+            "auto",
+            "required"
+          ],
+          "type": "string"
+        },
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Toolchoice"
+    },
+    "tools": {
+      "items": {
+        "$ref": "#/$defs/ModelToolDef"
+      },
+      "maxItems": 32,
+      "title": "Tools",
+      "type": "array"
     }
   },
   "required": [

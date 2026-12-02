@@ -1,0 +1,164 @@
+{
+  "$defs": {
+    "TrialScheduleEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "caseId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Caseid",
+          "type": "string"
+        },
+        "caseVersion": {
+          "minimum": 1,
+          "title": "Caseversion",
+          "type": "integer"
+        },
+        "order": {
+          "minimum": 0,
+          "title": "Order",
+          "type": "integer"
+        },
+        "repeatIndex": {
+          "minimum": 0,
+          "title": "Repeatindex",
+          "type": "integer"
+        },
+        "strategy": {
+          "enum": [
+            "single",
+            "team",
+            "suggested"
+          ],
+          "title": "Strategy",
+          "type": "string"
+        },
+        "trialKey": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Trialkey",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trialKey",
+        "caseId",
+        "caseVersion",
+        "strategy",
+        "repeatIndex",
+        "order"
+      ],
+      "title": "TrialScheduleEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "authorizationStatus": {
+      "default": "not_authorized",
+      "enum": [
+        "not_authorized",
+        "scope_authorized",
+        "scripted_authorization",
+        "revoked"
+      ],
+      "title": "Authorizationstatus",
+      "type": "string"
+    },
+    "execute": {
+      "default": false,
+      "title": "Execute",
+      "type": "boolean"
+    },
+    "planHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Planhash",
+      "type": "string"
+    },
+    "planId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Planid",
+      "type": "string"
+    },
+    "plannedTrialCount": {
+      "minimum": 1,
+      "title": "Plannedtrialcount",
+      "type": "integer"
+    },
+    "realProductEvidenceRequired": {
+      "default": true,
+      "title": "Realproductevidencerequired",
+      "type": "boolean"
+    },
+    "repeatsPerStrategy": {
+      "minimum": 1,
+      "title": "Repeatsperstrategy",
+      "type": "integer"
+    },
+    "sameTotalBudgetRequired": {
+      "default": true,
+      "title": "Sametotalbudgetrequired",
+      "type": "boolean"
+    },
+    "schedule": {
+      "items": {
+        "$ref": "#/$defs/TrialScheduleEntry"
+      },
+      "title": "Schedule",
+      "type": "array"
+    },
+    "scheduleSeed": {
+      "title": "Scheduleseed",
+      "type": "integer"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "strategies": {
+      "items": {
+        "enum": [
+          "single",
+          "team",
+          "suggested"
+        ],
+        "type": "string"
+      },
+      "title": "Strategies",
+      "type": "array"
+    },
+    "suiteId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Suiteid",
+      "type": "string"
+    },
+    "suiteVersion": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Suiteversion",
+      "type": "string"
+    }
+  },
+  "required": [
+    "planId",
+    "planHash",
+    "suiteId",
+    "suiteVersion",
+    "strategies",
+    "repeatsPerStrategy",
+    "plannedTrialCount",
+    "scheduleSeed",
+    "schedule"
+  ],
+  "title": "EvaluationPlan",
+  "type": "object"
+}

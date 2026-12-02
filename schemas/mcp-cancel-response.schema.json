@@ -1,0 +1,59 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "cancelRequested": {
+      "title": "Cancelrequested",
+      "type": "boolean"
+    },
+    "disposition": {
+      "enum": [
+        "unsent",
+        "known_failure",
+        "unknown",
+        "canceled"
+      ],
+      "title": "Disposition",
+      "type": "string"
+    },
+    "operationId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Operationid",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "prepared",
+        "awaiting_decision",
+        "approved",
+        "rejected",
+        "queued",
+        "claimed",
+        "dispatch_armed",
+        "running",
+        "succeeded",
+        "failed",
+        "canceled",
+        "unknown",
+        "blocked"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "statusVersion": {
+      "minimum": 1,
+      "title": "Statusversion",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "operationId",
+    "status",
+    "statusVersion",
+    "cancelRequested",
+    "disposition"
+  ],
+  "title": "McpCancelResponse",
+  "type": "object"
+}

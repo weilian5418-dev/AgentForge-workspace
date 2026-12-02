@@ -1,0 +1,187 @@
+{
+  "$defs": {
+    "CoverageSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "evidenceStatus": {
+          "default": "not_verified",
+          "enum": [
+            "verified",
+            "not_verified",
+            "not_run",
+            "unavailable",
+            "legacy_incomplete"
+          ],
+          "title": "Evidencestatus",
+          "type": "string"
+        },
+        "matchedFiles": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Matchedfiles",
+          "type": "integer"
+        },
+        "quality": {
+          "enum": [
+            "complete",
+            "partial",
+            "text_only",
+            "excluded",
+            "unavailable"
+          ],
+          "title": "Quality",
+          "type": "string"
+        },
+        "reasonCode": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasoncode"
+        },
+        "scannedFiles": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Scannedfiles",
+          "type": "integer"
+        },
+        "statusSemantics": {
+          "default": "current",
+          "enum": [
+            "current",
+            "legacy"
+          ],
+          "title": "Statussemantics",
+          "type": "string"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "quality"
+      ],
+      "title": "CoverageSummary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "coverage": {
+      "$ref": "#/$defs/CoverageSummary"
+    },
+    "known": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Known",
+      "type": "array"
+    },
+    "modelCallId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Modelcallid"
+    },
+    "packId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Packid",
+      "type": "string"
+    },
+    "sourceDigest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sourcedigest",
+      "type": "string"
+    },
+    "status": {
+      "default": "ready",
+      "enum": [
+        "ready",
+        "failed",
+        "invalidated"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "stillNeeded": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Stillneeded",
+      "type": "array"
+    },
+    "strategy": {
+      "enum": [
+        "extractive_v1",
+        "model_authorized_v1"
+      ],
+      "title": "Strategy",
+      "type": "string"
+    },
+    "strategyVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Strategyversion",
+      "type": "string"
+    },
+    "summaryHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Summaryhash",
+      "type": "string"
+    },
+    "summaryId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Summaryid",
+      "type": "string"
+    },
+    "uncertain": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Uncertain",
+      "type": "array"
+    }
+  },
+  "required": [
+    "summaryId",
+    "packId",
+    "strategy",
+    "strategyVersion",
+    "summaryHash",
+    "sourceDigest",
+    "coverage"
+  ],
+  "title": "SummaryCard",
+  "type": "object"
+}

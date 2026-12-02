@@ -1,0 +1,235 @@
+{
+  "$defs": {
+    "ReadScopeSpec": {
+      "additionalProperties": false,
+      "description": "Explicit read scope — never infer directory grant from bare RelativePath.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "file",
+            "directory"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "ReadScopeSpec",
+      "type": "object"
+    },
+    "RetrievalActor": {
+      "additionalProperties": false,
+      "properties": {
+        "actorKind": {
+          "enum": [
+            "user",
+            "agent",
+            "worker"
+          ],
+          "title": "Actorkind",
+          "type": "string"
+        },
+        "assignmentVersion": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assignmentversion"
+        },
+        "attemptId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attemptid"
+        },
+        "executionGeneration": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Executiongeneration"
+        },
+        "grantVersion": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Grantversion"
+        },
+        "instanceId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Instanceid"
+        },
+        "planVersion": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Planversion"
+        },
+        "principalId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Principalid",
+          "type": "string"
+        },
+        "projectId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Projectid",
+          "type": "string"
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runid"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "workPackageId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workpackageid"
+        }
+      },
+      "required": [
+        "actorKind",
+        "principalId",
+        "projectId"
+      ],
+      "title": "RetrievalActor",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "actor": {
+      "$ref": "#/$defs/RetrievalActor"
+    },
+    "allowedSourceSnapshotIds": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Allowedsourcesnapshotids",
+      "type": "array"
+    },
+    "scopeHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Scopehash",
+      "type": "string"
+    },
+    "scopes": {
+      "items": {
+        "$ref": "#/$defs/ReadScopeSpec"
+      },
+      "maxItems": 256,
+      "minItems": 1,
+      "title": "Scopes",
+      "type": "array"
+    },
+    "secretPolicyVersion": {
+      "default": "secret-policy-v1",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Secretpolicyversion",
+      "type": "string"
+    }
+  },
+  "required": [
+    "actor",
+    "scopes",
+    "scopeHash"
+  ],
+  "title": "EffectiveReadScope",
+  "type": "object"
+}

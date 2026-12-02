@@ -78,7 +78,9 @@ def check_database(
                         status="unavailable",
                         message=(
                             f"Alembic revision mismatch: expected {expected_revision}, "
-                            f"found {current}; do not auto-migrate from the API"
+                            f"found {current}; environment has not caught up with source. "
+                            "Upgrade via backup + authorized maintenance/migrator — "
+                            "do not stamp, rename versions, or auto-migrate from the API"
                         ),
                     )
                 # Permission signal: service role should not create tables.

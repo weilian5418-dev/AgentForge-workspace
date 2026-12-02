@@ -1,0 +1,143 @@
+{
+  "$defs": {
+    "StorageResourceRef": {
+      "additionalProperties": false,
+      "properties": {
+        "absoluteRoot": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Absoluteroot"
+        },
+        "objectHash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Objecthash"
+        },
+        "ownerProof": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ownerproof"
+        },
+        "resourceId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resourceid"
+        },
+        "resourceKind": {
+          "enum": [
+            "object",
+            "derived_generation",
+            "log",
+            "trace",
+            "checkpoint",
+            "workspace",
+            "backup",
+            "unknown"
+          ],
+          "title": "Resourcekind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resourceKind"
+      ],
+      "title": "StorageResourceRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "createdBy": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Createdby",
+      "type": "string"
+    },
+    "expiresAt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expiresat"
+    },
+    "pinId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Pinid",
+      "type": "string"
+    },
+    "pinKind": {
+      "enum": [
+        "backup",
+        "read",
+        "hold",
+        "manual"
+      ],
+      "title": "Pinkind",
+      "type": "string"
+    },
+    "pinVersion": {
+      "minimum": 1,
+      "title": "Pinversion",
+      "type": "integer"
+    },
+    "roots": {
+      "items": {
+        "$ref": "#/$defs/StorageResourceRef"
+      },
+      "title": "Roots",
+      "type": "array"
+    }
+  },
+  "required": [
+    "pinId",
+    "pinKind",
+    "roots",
+    "pinVersion",
+    "createdBy"
+  ],
+  "title": "ResourcePinView",
+  "type": "object"
+}

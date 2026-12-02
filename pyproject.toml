@@ -12,7 +12,7 @@ dependencies = [
   "deepagents>=0.1,<1", "httpx>=0.28,<1", "typer>=0.15,<1",
   "python-pptx>=1,<2", "markdown-it-py>=3,<5", "ruamel.yaml>=0.18,<1",
   "structlog>=25,<27", "opentelemetry-api>=1.30,<2", "opentelemetry-sdk>=1.30,<2",
-  "prometheus-client>=0.21,<1", "mcp>=1,<2", "tree-sitter>=0.25,<1",
+  "prometheus-client>=0.21,<1", "mcp>=1,<2", "jsonschema>=4.23,<5", "tree-sitter>=0.25,<1",
   "python-dotenv>=1,<2", "defusedxml>=0.7,<1", "Pillow>=11,<14",
 ]
 

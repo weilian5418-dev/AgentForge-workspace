@@ -1,0 +1,335 @@
+{
+  "$defs": {
+    "CostRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "estimatedAmount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Estimatedamount"
+        },
+        "observedAmount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observedamount"
+        },
+        "pricingVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pricingversion"
+        },
+        "reportedBy": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reportedby"
+        },
+        "totalCostKnown": {
+          "default": false,
+          "title": "Totalcostknown",
+          "type": "boolean"
+        },
+        "unknownComponentCount": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Unknowncomponentcount",
+          "type": "integer"
+        }
+      },
+      "title": "CostRecord",
+      "type": "object"
+    },
+    "ManualIntervention": {
+      "additionalProperties": false,
+      "properties": {
+        "actorRef": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Actorref",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "endedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endedat"
+        },
+        "interventionId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Interventionid",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "scripted": {
+          "default": false,
+          "title": "Scripted",
+          "type": "boolean"
+        },
+        "startedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Startedat"
+        }
+      },
+      "required": [
+        "interventionId",
+        "kind",
+        "actorRef"
+      ],
+      "title": "ManualIntervention",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "authorization": {
+      "default": "not_authorized",
+      "enum": [
+        "not_authorized",
+        "scope_authorized",
+        "scripted_authorization",
+        "revoked"
+      ],
+      "title": "Authorization",
+      "type": "string"
+    },
+    "caseId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Caseid",
+      "type": "string"
+    },
+    "caseVersion": {
+      "title": "Caseversion",
+      "type": "integer"
+    },
+    "cost": {
+      "$ref": "#/$defs/CostRecord"
+    },
+    "experimentId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Experimentid",
+      "type": "string"
+    },
+    "fullT0Satisfied": {
+      "default": false,
+      "title": "Fullt0Satisfied",
+      "type": "boolean"
+    },
+    "gaps": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Gaps",
+      "type": "array"
+    },
+    "interventions": {
+      "items": {
+        "$ref": "#/$defs/ManualIntervention"
+      },
+      "title": "Interventions",
+      "type": "array"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    },
+    "phaseSeconds": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Phaseseconds",
+      "type": "object"
+    },
+    "projectId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Projectid"
+    },
+    "repeatIndex": {
+      "title": "Repeatindex",
+      "type": "integer"
+    },
+    "runId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Runid"
+    },
+    "status": {
+      "default": "planned",
+      "enum": [
+        "planned",
+        "preparing",
+        "running",
+        "succeeded",
+        "failed",
+        "blocked",
+        "timed_out",
+        "canceled",
+        "invalid",
+        "not_run",
+        "unknown"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "strategy": {
+      "enum": [
+        "single",
+        "team",
+        "suggested"
+      ],
+      "title": "Strategy",
+      "type": "string"
+    },
+    "trialKey": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Trialkey",
+      "type": "string"
+    },
+    "wallClockSeconds": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wallclockseconds"
+    }
+  },
+  "required": [
+    "trialKey",
+    "experimentId",
+    "caseId",
+    "caseVersion",
+    "strategy",
+    "repeatIndex"
+  ],
+  "title": "TrialRecord",
+  "type": "object"
+}

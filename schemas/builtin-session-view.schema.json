@@ -1,0 +1,138 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "createdAt": {
+      "format": "date-time",
+      "title": "Createdat",
+      "type": "string"
+    },
+    "engine": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Engine",
+      "type": "string"
+    },
+    "environmentId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Environmentid",
+      "type": "string"
+    },
+    "executionGeneration": {
+      "minimum": 1,
+      "title": "Executiongeneration",
+      "type": "integer"
+    },
+    "frameworkFingerprint": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Frameworkfingerprint",
+      "type": "string"
+    },
+    "instanceAttemptId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Instanceattemptid"
+    },
+    "instanceId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Instanceid",
+      "type": "string"
+    },
+    "profileConfigVersion": {
+      "minimum": 1,
+      "title": "Profileconfigversion",
+      "type": "integer"
+    },
+    "profileId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Profileid",
+      "type": "string"
+    },
+    "sessionId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sessionid",
+      "type": "string"
+    },
+    "sessionRef": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sessionref",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "created",
+        "active",
+        "waiting",
+        "quiescing",
+        "stopped",
+        "closed",
+        "needs_reconciliation",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "toolsetVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Toolsetversion",
+      "type": "string"
+    },
+    "updatedAt": {
+      "format": "date-time",
+      "title": "Updatedat",
+      "type": "string"
+    },
+    "workerEpoch": {
+      "minimum": 0,
+      "title": "Workerepoch",
+      "type": "integer"
+    },
+    "workspaceId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Workspaceid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sessionId",
+    "sessionRef",
+    "instanceId",
+    "workspaceId",
+    "environmentId",
+    "profileId",
+    "profileConfigVersion",
+    "executionGeneration",
+    "workerEpoch",
+    "status",
+    "engine",
+    "toolsetVersion",
+    "frameworkFingerprint",
+    "createdAt",
+    "updatedAt"
+  ],
+  "title": "BuiltinSessionView",
+  "type": "object"
+}

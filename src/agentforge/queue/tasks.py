@@ -158,6 +158,24 @@ def collaboration_operation(
             if not case_id:
                 raise ValueError("recovery.inspect requires caseId")
             return str(probe_case(engine, settings, case_id)["status"])
+        from agentforge.queue.constants import BUILTIN_INTENTS, MCP_INTENTS, RETRIEVAL_INTENTS
+
+        if intent_type in RETRIEVAL_INTENTS:
+            from agentforge.retrieval.worker import process_retrieval_intent
+
+            return process_retrieval_intent(
+                engine, settings, intent_type=intent_type, payload=payload
+            )
+        if intent_type in MCP_INTENTS:
+            from agentforge.tooling.worker import run_mcp_operation_from_settings
+
+            return run_mcp_operation_from_settings(engine, settings, payload=payload)
+        if intent_type in BUILTIN_INTENTS:
+            from agentforge.builtin.worker import handle_builtin_queue_intent
+
+            return handle_builtin_queue_intent(
+                engine, settings, intent_type=intent_type, payload=payload
+            )
         raise ValueError("Unsupported collaboration intent")
     finally:
         engine.dispose()

@@ -140,7 +140,19 @@ def probe_repo_limits(repo: Path) -> list[str]:
     sub = run_git(repo, ["submodule", "status"])
     if sub.returncode == 0 and sub.stdout.strip():
         notes.append("submodule_present:restricted_unverified")
-    lfs = run_git(repo, ["lfs", "env"])
-    if lfs.returncode == 0 and "git-lfs" in (lfs.stdout + lfs.stderr).lower():
+    # `git lfs env` succeeds whenever the git-lfs binary is installed — that is not
+    # evidence the repository uses LFS. Require tracked LFS paths or attr filters.
+    lfs_files = run_git(repo, ["lfs", "ls-files"])
+    attrs = repo / ".gitattributes"
+    attr_text = ""
+    try:
+        if attrs.is_file():
+            attr_text = attrs.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        attr_text = ""
+    uses_lfs = (lfs_files.returncode == 0 and bool(lfs_files.stdout.strip())) or (
+        "filter=lfs" in attr_text
+    )
+    if uses_lfs:
         notes.append("lfs_detected:restricted_unverified")
     return notes

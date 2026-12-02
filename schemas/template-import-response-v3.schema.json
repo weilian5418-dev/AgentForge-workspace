@@ -1,0 +1,56 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "catalogRevision": {
+      "minimum": 1,
+      "title": "Catalogrevision",
+      "type": "integer"
+    },
+    "contentHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Contenthash",
+      "type": "string"
+    },
+    "hashAlgoVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Hashalgoversion",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "3",
+      "default": "3",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "templateId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Templateid",
+      "type": "string"
+    },
+    "templateVersionId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Templateversionid",
+      "type": "string"
+    },
+    "versionNo": {
+      "minimum": 1,
+      "title": "Versionno",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "templateId",
+    "templateVersionId",
+    "versionNo",
+    "contentHash",
+    "hashAlgoVersion",
+    "catalogRevision"
+  ],
+  "title": "TemplateImportResponseV3",
+  "type": "object"
+}

@@ -1,0 +1,29 @@
+{
+  "profileId": "builtin_sample_disabled",
+  "configVersion": 1,
+  "enabled": false,
+  "engine": "langchain_bounded_v1",
+  "providerProfileRef": "select-existing-provider",
+  "toolsetVersion": "builtin-restricted-v1",
+  "executionEnvironment": "host_authorized",
+  "limits": {
+    "maxModelCalls": 20,
+    "maxToolSteps": 40,
+    "maxConcurrentTools": 1,
+    "maxExecutionSeconds": 1800,
+    "maxWaitSeconds": 86400,
+    "maxRepeatedFailure": 3
+  },
+  "delegation": {
+    "enabled": false,
+    "maxDepth": 0,
+    "maxChildren": 0,
+    "maxConcurrentChildren": 0
+  },
+  "features": {
+    "deepAgents": false,
+    "mcp": false,
+    "retrieval": false
+  },
+  "checkpointFormatVersion": 1
+}

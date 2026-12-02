@@ -1,0 +1,427 @@
+{
+  "$defs": {
+    "CompatibilityVector": {
+      "additionalProperties": false,
+      "description": "Multi-schema version vector — app revision alone is never enough.",
+      "properties": {
+        "adapterEvidenceVersions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Adapterevidenceversions",
+          "type": "object"
+        },
+        "appAlembicRevision": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Appalembicrevision",
+          "type": "string"
+        },
+        "buildId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Buildid"
+        },
+        "builtinEngineVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Builtinengineversion"
+        },
+        "configSchemaVersion": {
+          "default": "1",
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Configschemaversion",
+          "type": "string"
+        },
+        "deploymentEpoch": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Deploymentepoch",
+          "type": "integer"
+        },
+        "graphCheckpointerVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Graphcheckpointerversion"
+        },
+        "indexSchemaVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Indexschemaversion"
+        },
+        "packageVersion": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Packageversion",
+          "type": "string"
+        },
+        "platform": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Platform",
+          "type": "string"
+        },
+        "pythonVersion": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Pythonversion",
+          "type": "string"
+        },
+        "queueSchemaVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Queueschemaversion"
+        },
+        "schemaVersion": {
+          "const": "1",
+          "default": "1",
+          "title": "Schemaversion",
+          "type": "string"
+        },
+        "serdeVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Serdeversion"
+        },
+        "templateFormatVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Templateformatversion"
+        },
+        "ticketProtocolVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ticketprotocolversion"
+        },
+        "toolProtocolVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toolprotocolversion"
+        }
+      },
+      "required": [
+        "packageVersion",
+        "pythonVersion",
+        "platform",
+        "appAlembicRevision"
+      ],
+      "title": "CompatibilityVector",
+      "type": "object"
+    },
+    "ReleaseArtifact": {
+      "additionalProperties": false,
+      "properties": {
+        "filename": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Filename",
+          "type": "string"
+        },
+        "kind": {
+          "default": "wheel",
+          "enum": [
+            "wheel",
+            "wheelhouse_index",
+            "sbom",
+            "license",
+            "manifest"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "sizeBytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sizebytes"
+        }
+      },
+      "required": [
+        "filename",
+        "sha256"
+      ],
+      "title": "ReleaseArtifact",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/ReleaseArtifact"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "compatibility": {
+      "$ref": "#/$defs/CompatibilityVector"
+    },
+    "containsSecrets": {
+      "default": false,
+      "title": "Containssecrets",
+      "type": "boolean"
+    },
+    "containsStateDir": {
+      "default": false,
+      "title": "Containsstatedir",
+      "type": "boolean"
+    },
+    "licenseNotes": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Licensenotes"
+    },
+    "localImageId": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Localimageid"
+    },
+    "lockfileHash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lockfilehash"
+    },
+    "optionalFeatures": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Optionalfeatures",
+      "type": "array"
+    },
+    "packageVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Packageversion",
+      "type": "string"
+    },
+    "platformTags": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Platformtags",
+      "type": "array"
+    },
+    "productSupport": {
+      "additionalProperties": {
+        "enum": [
+          "supported",
+          "unsupported",
+          "unknown",
+          "unavailable",
+          "blocked",
+          "n_a"
+        ],
+        "type": "string"
+      },
+      "title": "Productsupport",
+      "type": "object"
+    },
+    "pythonRequires": {
+      "default": ">=3.13,<3.14",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Pythonrequires",
+      "type": "string"
+    },
+    "releaseId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Releaseid",
+      "type": "string"
+    },
+    "runnerImageDigest": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Runnerimagedigest"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "sourceArchiveHash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sourcearchivehash"
+    },
+    "sourceCommit": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sourcecommit"
+    },
+    "sourceDirty": {
+      "default": false,
+      "title": "Sourcedirty",
+      "type": "boolean"
+    },
+    "targetAlembicRevision": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Targetalembicrevision",
+      "type": "string"
+    }
+  },
+  "required": [
+    "releaseId",
+    "packageVersion",
+    "targetAlembicRevision",
+    "compatibility"
+  ],
+  "title": "ReleaseManifest",
+  "type": "object"
+}

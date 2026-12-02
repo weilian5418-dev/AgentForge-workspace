@@ -1,0 +1,26 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "dryRun": {
+      "default": true,
+      "title": "Dryrun",
+      "type": "boolean"
+    },
+    "policyVersion": {
+      "default": "retention-v1",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Policyversion",
+      "type": "string"
+    },
+    "scope": {
+      "default": "platform_derived",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Scope",
+      "type": "string"
+    }
+  },
+  "title": "CleanupPreviewRequest",
+  "type": "object"
+}

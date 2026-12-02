@@ -1,6 +1,10 @@
 # 数据库迁移
 
-## 当前 head：`20261111_0011`
+## 当前 head：`20261115_0030`（D20 qa_campaigns）
+
+近期追加：`20261115_0027`（backup）、`20261115_0028`（restore/quarantine/rotation）、`20261115_0029`（restore_drills）、`20261115_0030`（qa_campaigns/case_runs/gate_evaluations）。服务期望 revision 见 `Settings.expected_alembic_revision`。下方历史表保留早期说明，**以 Alembic 链为准**。
+
+## 历史摘录（至 `20261111_0011`）
 
 | Revision | 说明 |
 | --- | --- |

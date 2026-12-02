@@ -1,0 +1,59 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "deliveryId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Deliveryid",
+      "type": "string"
+    },
+    "inboxId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Inboxid",
+      "type": "string"
+    },
+    "messageType": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Messagetype",
+      "type": "string"
+    },
+    "receiptRef": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Receiptref",
+      "type": "string"
+    },
+    "sessionId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sessionid",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "received",
+        "queued",
+        "consumed",
+        "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "inboxId",
+    "sessionId",
+    "deliveryId",
+    "receiptRef",
+    "messageType",
+    "status"
+  ],
+  "title": "BuiltinInboxReceipt",
+  "type": "object"
+}

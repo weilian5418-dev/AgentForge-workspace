@@ -12,10 +12,17 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from agentforge.contracts.snapshots import AgentCounts, AgentSummaryResponse, ProgressSummary
+from agentforge.builtin.profiles import is_platform_builtin_product
+from agentforge.contracts.snapshots import (
+    AgentCounts,
+    AgentProductSummary,
+    AgentSummaryResponse,
+    ProgressSummary,
+)
 from agentforge.storage.models import (
     AgentInstallationRow,
     AgentInstanceRow,
+    AgentProductRow,
     AgentProfileRow,
     CapabilityCheckRow,
     IntegrationCheckRunRow,
@@ -185,6 +192,26 @@ def summarize_agent_counts(
             session.scalars(select(AgentInstanceRow).where(AgentInstanceRow.run_id == run_id)).all()
         )
 
+    # Platform builtin executors do not count toward external-product T0
+    # inventory.  Resolve product kinds after the core inventory queries so the
+    # count remains correct for lightweight read-only session doubles too.
+    kind_rows = (
+        {
+            row.id: getattr(row, "product_kind", "external")
+            for row in session.scalars(
+                select(AgentProductRow).where(AgentProductRow.id.in_(product_ids))
+            ).all()
+        }
+        if product_ids
+        else {}
+    )
+    external_product_ids = {
+        pid
+        for pid in product_ids
+        if kind_rows.get(pid, "external") != "platform_builtin"
+        and not is_platform_builtin_product(pid)
+    }
+
     busy_profile_ids = {
         i.agent_profile_id
         for i in instances
@@ -228,7 +255,7 @@ def summarize_agent_counts(
     return AgentCounts.model_validate(
         {
             "environmentId": environment_id,
-            "discoveredProductCount": len(product_ids),
+            "discoveredProductCount": len(external_product_ids),
             "schedulableProfileCount": schedulable,
             "activeInstanceCount": active_instances,
             "manualAssistedProfileCount": manual,
@@ -290,12 +317,14 @@ def summarize_progress(session: Session, run: Run) -> ProgressSummary:
             released_wp.add(str(wp))
 
     required_ids: set[str] = set()
+    plan_wp_total = 0
     if run.plan_version is not None:
         plan = session.get(Plan, (run.id, run.plan_version))
         if plan is not None and plan.spec_json:
             from agentforge.contracts.plans import PlanSpec
 
             spec = PlanSpec.model_validate(plan.spec_json)
+            plan_wp_total = len(spec.work_packages)
             required_ids = {
                 w.id for w in spec.work_packages if any(d.required for d in w.deliverables)
             }
@@ -305,6 +334,10 @@ def summarize_progress(session: Session, run: Run) -> ProgressSummary:
     # Prefer ReleaseRecord for "released"; fall back to published WP status.
     released_count = len(released_wp)
     required_released = len(required_ids & released_wp) if released_wp else 0
+    # WorkPackage rows may lag plan.spec; never report total=0 when plan/releases disagree.
+    packages_total = len(packages) if packages else plan_wp_total
+    if packages_total == 0 and released_count:
+        packages_total = max(released_count, len(required_ids) or 0)
 
     delivery = session.get(RunDeliveryRow, run.id)
     acceptance = delivery.acceptance_status if delivery is not None else "none"
@@ -379,7 +412,7 @@ def summarize_progress(session: Session, run: Run) -> ProgressSummary:
 
     return ProgressSummary.model_validate(
         {
-            "workPackagesTotal": len(packages),
+            "workPackagesTotal": packages_total,
             "workPackagesReady": _count("ready"),
             "workPackagesRunning": _count("running", "validating", "repairing"),
             "workPackagesSubmitted": _count("validating"),
@@ -418,4 +451,76 @@ def build_agent_summary(
         required_capabilities=caps,
         as_of=as_of,
     )
-    return AgentSummaryResponse(counts=counts, required_capabilities=sorted(caps))
+    installations = list(
+        session.scalars(
+            select(AgentInstallationRow).where(
+                AgentInstallationRow.environment_id == environment_id
+            )
+        ).all()
+    )
+    installation_ids = {row.id for row in installations}
+    product_ids = {row.product_id for row in installations}
+    products = (
+        {
+            row.id: row
+            for row in session.scalars(
+                select(AgentProductRow).where(AgentProductRow.id.in_(product_ids))
+            ).all()
+        }
+        if product_ids
+        else {}
+    )
+    profiles = (
+        list(
+            session.scalars(
+                select(AgentProfileRow).where(AgentProfileRow.installation_id.in_(installation_ids))
+            ).all()
+        )
+        if installation_ids
+        else []
+    )
+    profile_counts: dict[str, int] = {}
+    connected: dict[str, bool] = {}
+    installation_product = {row.id: row.product_id for row in installations}
+    for profile in profiles:
+        product_id = installation_product.get(profile.installation_id)
+        if product_id is None:
+            continue
+        profile_counts[product_id] = profile_counts.get(product_id, 0) + 1
+        connected[product_id] = (
+            connected.get(product_id, False) or profile.auth_status == "authenticated"
+        )
+
+    instance_query = select(AgentInstanceRow).where(
+        AgentInstanceRow.execution_environment == environment_id
+    )
+    if run_id is not None:
+        instance_query = instance_query.where(AgentInstanceRow.run_id == run_id)
+    instances = list(session.scalars(instance_query).all())
+    profile_product = {
+        profile.id: installation_product.get(profile.installation_id) for profile in profiles
+    }
+    active_by_product: dict[str, int] = {}
+    for instance in instances:
+        product_id = profile_product.get(instance.agent_profile_id)
+        if product_id and instance.lifecycle in _ACTIVE_LIFECYCLES:
+            active_by_product[product_id] = active_by_product.get(product_id, 0) + 1
+
+    product_views = [
+        AgentProductSummary(
+            id=product_id,
+            name=product.name,
+            profiles=profile_counts.get(product_id, 0),
+            active_instances=active_by_product.get(product_id, 0),
+            connected=connected.get(product_id, False),
+        )
+        for product_id, product in sorted(
+            products.items(), key=lambda item: item[1].name.casefold()
+        )
+        if getattr(product, "product_kind", "external") != "platform_builtin"
+    ]
+    return AgentSummaryResponse(
+        counts=counts,
+        required_capabilities=sorted(caps),
+        products=product_views,
+    )

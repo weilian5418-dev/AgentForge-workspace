@@ -19,6 +19,7 @@ from agentforge.contracts.providers import (
     ModelAuthorizationGrantCreateRequest,
     ModelCall,
     ModelCallCreateRequest,
+    ModelToolCall,
     NetworkPolicy,
     ProviderCapabilityItem,
     ProviderCreateRequest,
@@ -29,7 +30,11 @@ from agentforge.contracts.providers import (
 )
 from agentforge.core.config import Settings
 from agentforge.core.credentials import CredentialError
-from agentforge.models.adapters import AdapterError, get_adapter
+from agentforge.models.adapters import (
+    AdapterError,
+    get_adapter,
+    normalize_model_completion_tool_calls,
+)
 from agentforge.models.budget import BudgetError, BudgetService
 from agentforge.models.credentials import ModelCredentialStore
 from agentforge.models.network import NetworkPolicyError, validate_endpoint
@@ -187,6 +192,7 @@ class ModelGateway:
         existing = self.session.scalar(
             select(ModelCallRow).where(ModelCallRow.idempotency_key == request.idempotency_key)
         )
+        tools_payload = [t.model_dump(mode="json", by_alias=True) for t in request.tools]
         req_hash = _request_hash(
             {
                 "providerId": request.provider_id,
@@ -196,8 +202,21 @@ class ModelGateway:
                 "inputIds": request.input_ids,
                 "baselineIds": request.baseline_ids,
                 "maxOutputTokens": request.max_output_tokens,
+                "tools": tools_payload,
+                "toolChoice": request.tool_choice,
+                "parallelToolCalls": request.parallel_tool_calls,
             }
         )
+        if request.tools and request.parallel_tool_calls:
+            raise ModelGatewayError(
+                "PARALLEL_TOOLS_UNSUPPORTED",
+                "First-release builtin/gateway tool loops require serial tool calls",
+            )
+        if request.stream and request.tools:
+            raise ModelGatewayError(
+                "STREAM_TOOLS_UNSUPPORTED",
+                "Streaming with tools is not supported in this release",
+            )
         if existing is not None:
             if existing.request_hash != req_hash:
                 raise ModelGatewayError(
@@ -275,7 +294,15 @@ class ModelGateway:
         self._commit_intent()
 
         return self._dispatch_sync(
-            provider, call, attempt, request.messages, max_out, reservation_id
+            provider,
+            call,
+            attempt,
+            request.messages,
+            max_out,
+            reservation_id,
+            tools=tools_payload,
+            tool_choice=request.tool_choice,
+            parallel_tool_calls=request.parallel_tool_calls,
         )
 
     def _dispatch_sync(
@@ -286,6 +313,10 @@ class ModelGateway:
         messages: list[dict[str, Any]],
         max_out: int,
         reservation_id: str | None,
+        *,
+        tools: list[dict[str, Any]] | None = None,
+        tool_choice: str | dict[str, Any] | None = None,
+        parallel_tool_calls: bool = False,
     ) -> ModelCall:
         # Re-check grant/config at dispatch boundary.
         grant = self.session.get(ModelAuthorizationGrantRow, call.grant_id)
@@ -334,6 +365,9 @@ class ModelGateway:
                 max_output_tokens=max_out,
                 auth_header=auth_header,
                 policy=policy,
+                tools=tools or None,
+                tool_choice=tool_choice,
+                parallel_tool_calls=parallel_tool_calls,
             )
         except AdapterError as exc:
             attempt.status = "unknown" if exc.retryable else "failed"
@@ -356,14 +390,29 @@ class ModelGateway:
             self.session.flush()
             return self._call_contract(call)
 
-        # Tool calls normalized but never executed.
-        _ = result.tool_calls
+        # Persist structured tool calls; gateway never executes them.
+        try:
+            normalized_tools = normalize_model_completion_tool_calls(list(result.tool_calls or []))
+        except AdapterError as exc:
+            attempt.status = "failed"
+            attempt.error_code = exc.code
+            attempt.finished_at = datetime.now(UTC)
+            call.status = "failed"
+            call.error_code = exc.code
+            if reservation_id:
+                self.budget.mark_unresolved(reservation_id, note=exc.message)
+                call.settlement_status = "unresolved"
+            self.session.flush()
+            return self._call_contract(call)
 
         attempt.status = "succeeded"
         attempt.provider_request_id = result.provider_request_id
         attempt.finished_at = datetime.now(UTC)
         call.status = "succeeded"
         call.result_text = result.text[:200_000]
+        call.result_finish_reason = result.finish_reason
+        call.result_tool_calls_json = normalized_tools
+        call.structured_result_version = 1 if normalized_tools or result.finish_reason else None
         call.updated_at = datetime.now(UTC)
 
         usage_row = UsageRecordRow(
@@ -441,13 +490,23 @@ class ModelGateway:
                     detail="stream not exercised in sync probe",
                 )
             )
-            caps.append(
-                ProviderCapabilityItem(
-                    capability="tools",
-                    status="unsupported" if not request.probe_tools else "unknown",
-                    detail="tools are never executed by the gateway",
+            if request.probe_tools:
+                caps.append(
+                    ProviderCapabilityItem(
+                        capability="tools",
+                        status="unknown",
+                        detail="tool calling not exercised by text-only probe; "
+                        "gateway persists tool_calls but never executes them",
+                    )
                 )
-            )
+            else:
+                caps.append(
+                    ProviderCapabilityItem(
+                        capability="tools",
+                        status="unknown",
+                        detail="probeTools=false; tools not claimed supported",
+                    )
+                )
         elif call.status == "unknown":
             status = "failed"
             caps.append(ProviderCapabilityItem(capability="text_completion", status="unknown"))
@@ -688,6 +747,12 @@ class ModelGateway:
             context_manifest_id=row.context_manifest_id,
             reservation_id=row.reservation_id,
             result_text=row.result_text,
+            result_finish_reason=getattr(row, "result_finish_reason", None),
+            result_tool_calls=[
+                ModelToolCall.model_validate(tc)
+                for tc in (getattr(row, "result_tool_calls_json", None) or [])
+            ],
+            structured_result_version=getattr(row, "structured_result_version", None),
             error_code=row.error_code,
             attempts=[
                 ModelAttempt(
@@ -706,3 +771,26 @@ class ModelGateway:
             created_at=row.created_at,
             updated_at=row.updated_at,
         )
+
+    def validate_model_toolset(
+        self, tools: list[dict[str, Any]], *, authorized_names: set[str]
+    ) -> list[dict[str, Any]]:
+        """Ensure requested tools are a subset of the authorized toolset snapshot."""
+        if not tools:
+            return []
+        names: set[str] = set()
+        for tool in tools:
+            raw_fn = tool.get("function")
+            fn = raw_fn if isinstance(raw_fn, dict) else {}
+            name = str(fn.get("name") or "").strip()
+            if not name:
+                raise ModelGatewayError("INVALID_TOOLSET", "tool name required")
+            if name in names:
+                raise ModelGatewayError("INVALID_TOOLSET", f"duplicate tool name: {name}")
+            if name not in authorized_names:
+                raise ModelGatewayError(
+                    "TOOL_NOT_AUTHORIZED",
+                    f"tool {name} is not in the authorized toolset snapshot",
+                )
+            names.add(name)
+        return tools

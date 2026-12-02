@@ -91,7 +91,8 @@
             "delivery.manifest_published",
             "delivery.manifest_invalidated",
             "acceptance.decided",
-            "state.invalidated"
+            "state.invalidated",
+            "template.applied"
           ],
           "title": "Type",
           "type": "string"

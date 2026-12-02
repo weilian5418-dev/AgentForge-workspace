@@ -1,0 +1,80 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "architecture": {
+      "enum": [
+        "x86_64",
+        "aarch64"
+      ],
+      "title": "Architecture",
+      "type": "string"
+    },
+    "dpi": {
+      "maximum": 600,
+      "minimum": 72,
+      "title": "Dpi",
+      "type": "integer"
+    },
+    "exportOptionsHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Exportoptionshash",
+      "type": "string"
+    },
+    "fontManifestHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Fontmanifesthash",
+      "type": "string"
+    },
+    "imageDigest": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Imagedigest",
+      "type": "string"
+    },
+    "libreofficeVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Libreofficeversion",
+      "type": "string"
+    },
+    "locale": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Locale",
+      "type": "string"
+    },
+    "popplerVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Popplerversion",
+      "type": "string"
+    },
+    "profileId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Profileid",
+      "type": "string"
+    },
+    "version": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "profileId",
+    "version",
+    "imageDigest",
+    "libreofficeVersion",
+    "popplerVersion",
+    "fontManifestHash",
+    "architecture",
+    "locale",
+    "dpi",
+    "exportOptionsHash"
+  ],
+  "title": "RendererProfile",
+  "type": "object"
+}

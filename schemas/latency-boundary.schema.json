@@ -1,0 +1,76 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "authority": {
+      "default": "runtime_observation",
+      "enum": [
+        "business_fact",
+        "evidence_projection",
+        "runtime_observation"
+      ],
+      "title": "Authority",
+      "type": "string"
+    },
+    "clock": {
+      "enum": [
+        "monotonic",
+        "wall_utc",
+        "db_timestamp",
+        "unverified"
+      ],
+      "title": "Clock",
+      "type": "string"
+    },
+    "commitBoundary": {
+      "default": "unknown",
+      "enum": [
+        "exact",
+        "proxy",
+        "unknown"
+      ],
+      "title": "Commitboundary",
+      "type": "string"
+    },
+    "denominator": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Denominator",
+      "type": "string"
+    },
+    "endEvent": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Endevent",
+      "type": "string"
+    },
+    "metricId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Metricid",
+      "type": "string"
+    },
+    "startEvent": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Startevent",
+      "type": "string"
+    },
+    "timeoutHandling": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Timeouthandling",
+      "type": "string"
+    }
+  },
+  "required": [
+    "metricId",
+    "startEvent",
+    "endEvent",
+    "clock",
+    "denominator",
+    "timeoutHandling"
+  ],
+  "title": "LatencyBoundary",
+  "type": "object"
+}

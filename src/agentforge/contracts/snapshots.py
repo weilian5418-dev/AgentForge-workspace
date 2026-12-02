@@ -161,6 +161,46 @@ class WaitSummary(ContractModel):
     by_reason: dict[str, int] = Field(default_factory=dict, max_length=32)
 
 
+class SnapshotBlocker(ContractModel):
+    """User-visible blocker — advisory; does not grant authority."""
+
+    code: ShortText
+    message: ShortText
+    owner: Literal["user", "system", "agent"] = "system"
+    href: ShortText | None = None
+
+
+class SnapshotAllowedAction(ContractModel):
+    """Whether a named UI action is currently plausible — re-auth on click."""
+
+    action: ShortText
+    allowed: bool = Field(strict=True)
+    disabled_reason: ShortText | None = None
+    href: ShortText | None = None
+    requires_versions: list[ShortText] = Field(default_factory=list, max_length=16)
+
+
+class SnapshotNextAction(ContractModel):
+    """Prioritized next step for the operator — not an auto-execute grant."""
+
+    action: ShortText
+    label: ShortText
+    priority: int = Field(ge=0, le=1000, strict=True)
+    href: ShortText | None = None
+    reason: ShortText | None = None
+
+
+class UserGuidance(ContractModel):
+    """Unified projection: stage copy + blockers + allowed/next actions."""
+
+    stage_label: ShortText
+    stage_detail: ShortText | None = None
+    last_progress_at: UtcDateTime | None = None
+    blockers: list[SnapshotBlocker] = Field(default_factory=list, max_length=16)
+    allowed_actions: list[SnapshotAllowedAction] = Field(default_factory=list, max_length=32)
+    next_actions: list[SnapshotNextAction] = Field(default_factory=list, max_length=8)
+
+
 class RunSnapshot(ContractModel):
     """Single-transaction bounded snapshot — not a dump of ORM graphs."""
 
@@ -172,11 +212,38 @@ class RunSnapshot(ContractModel):
     progress: ProgressSummary
     current_delivery: DeliveryOverview | None = None
     wait_summary: WaitSummary
+    guidance: UserGuidance | None = None
     latest_sequence: RunSequence
     latest_event_id: OpaqueId | None = None
     replay_floor_sequence: RunSequence = 0
     snapshot_token: ShortText
     inventory_revision: int | None = Field(default=None, ge=1, strict=True)
+    # Compatibility projection for lightweight web clients.  The authoritative
+    # state remains in ``run``/``progress``/``guidance`` above; these fields
+    # avoid forcing a client to understand the internal aggregate shape just to
+    # render a task header.
+    id: OpaqueId | None = None
+    project: dict[str, Any] | None = None
+    goal: ShortText | None = None
+    status: RunStatus | None = None
+    status_label: ShortText | None = None
+    roles: list[dict[str, Any]] = Field(default_factory=list, max_length=64)
+    dependencies: list[dict[str, Any]] = Field(default_factory=list, max_length=128)
+    files: list[dict[str, Any]] = Field(default_factory=list, max_length=512)
+    messages: list[dict[str, Any]] = Field(default_factory=list, max_length=512)
+    approval: dict[str, Any] | None = None
+    code: dict[str, str] = Field(default_factory=lambda: {"original": "", "modified": ""})
+    change_totals: dict[str, int] = Field(default_factory=lambda: {"additions": 0, "deletions": 0})
+
+
+class AgentProductSummary(ContractModel):
+    """Product-level inventory rows for the executor page."""
+
+    id: OpaqueId
+    name: ShortText
+    profiles: int = Field(default=0, ge=0, strict=True)
+    active_instances: int = Field(default=0, ge=0, strict=True)
+    connected: bool = Field(default=False, strict=True)
 
 
 class SnapshotTokenClaims(ContractModel):
@@ -208,3 +275,4 @@ class PageCursorResponse(ContractModel):
 class AgentSummaryResponse(ContractModel):
     counts: AgentCounts
     required_capabilities: list[ShortText] = Field(default_factory=list, max_length=64)
+    products: list[AgentProductSummary] = Field(default_factory=list, max_length=100)

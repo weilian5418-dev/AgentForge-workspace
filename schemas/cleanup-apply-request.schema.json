@@ -1,0 +1,53 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "allowPhysicalDelete": {
+      "default": false,
+      "title": "Allowphysicaldelete",
+      "type": "boolean"
+    },
+    "approve": {
+      "default": false,
+      "title": "Approve",
+      "type": "boolean"
+    },
+    "byteLimit": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bytelimit"
+    },
+    "policyVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Policyversion",
+      "type": "string"
+    },
+    "previewHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Previewhash",
+      "type": "string"
+    },
+    "previewId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Previewid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "previewId",
+    "previewHash",
+    "policyVersion"
+  ],
+  "title": "CleanupApplyRequest",
+  "type": "object"
+}

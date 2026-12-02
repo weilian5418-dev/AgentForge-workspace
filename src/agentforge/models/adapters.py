@@ -52,7 +52,66 @@ class ProviderAdapter(Protocol):
         max_output_tokens: int,
         auth_header: dict[str, str] | None,
         policy: NetworkPolicy,
+        tools: list[dict[str, Any]] | None = None,
+        tool_choice: str | dict[str, Any] | None = None,
+        parallel_tool_calls: bool = False,
     ) -> NormalizedCompletion: ...
+
+
+def normalize_model_completion_tool_calls(
+    raw_tool_calls: list[Any],
+) -> list[dict[str, Any]]:
+    """Validate and normalize provider tool_calls. Rejects bad JSON / duplicate ids."""
+    import json
+
+    if not isinstance(raw_tool_calls, list):
+        raise AdapterError("INVALID_TOOL_CALLS", "tool_calls must be a list")
+    if len(raw_tool_calls) > 16:
+        raise AdapterError("INVALID_TOOL_CALLS", "too many tool_calls in one completion")
+    seen_ids: set[str] = set()
+    normalized: list[dict[str, Any]] = []
+    for item in raw_tool_calls:
+        if not isinstance(item, dict):
+            raise AdapterError("INVALID_TOOL_CALLS", "tool_call entries must be objects")
+        call_id = str(item.get("id") or "").strip()
+        if not call_id:
+            raise AdapterError("INVALID_TOOL_CALLS", "tool_call id is required")
+        if call_id in seen_ids:
+            raise AdapterError("INVALID_TOOL_CALLS", f"duplicate tool_call id: {call_id}")
+        seen_ids.add(call_id)
+        raw_fn = item.get("function")
+        fn = raw_fn if isinstance(raw_fn, dict) else {}
+        name = str(fn.get("name") or item.get("name") or "").strip()
+        if not name:
+            raise AdapterError("INVALID_TOOL_CALLS", "tool_call name is required")
+        args_raw = fn.get("arguments", item.get("arguments", {}))
+        if isinstance(args_raw, str):
+            if not args_raw.strip():
+                arguments: dict[str, Any] = {}
+            else:
+                try:
+                    parsed = json.loads(args_raw)
+                except json.JSONDecodeError as exc:
+                    raise AdapterError(
+                        "INVALID_TOOL_CALLS", "tool_call arguments are not valid JSON"
+                    ) from exc
+                if not isinstance(parsed, dict):
+                    raise AdapterError(
+                        "INVALID_TOOL_CALLS", "tool_call arguments JSON must be an object"
+                    )
+                arguments = parsed
+        elif isinstance(args_raw, dict):
+            arguments = dict(args_raw)
+        else:
+            raise AdapterError("INVALID_TOOL_CALLS", "unsupported tool_call arguments type")
+        normalized.append(
+            {
+                "id": call_id,
+                "type": "function",
+                "function": {"name": name, "arguments": arguments},
+            }
+        )
+    return normalized
 
 
 def _client(policy: NetworkPolicy) -> httpx.Client:
@@ -122,6 +181,9 @@ class OpenAICompatibleAdapter:
         max_output_tokens: int,
         auth_header: dict[str, str] | None,
         policy: NetworkPolicy,
+        tools: list[dict[str, Any]] | None = None,
+        tool_choice: str | dict[str, Any] | None = None,
+        parallel_tool_calls: bool = False,
     ) -> NormalizedCompletion:
         try:
             validate_endpoint(base_url, policy)
@@ -131,12 +193,17 @@ class OpenAICompatibleAdapter:
         headers = {"Content-Type": "application/json"}
         if auth_header:
             headers.update(auth_header)
-        body = {
+        body: dict[str, Any] = {
             "model": model_id,
             "messages": messages,
             "max_tokens": max_output_tokens,
             "stream": False,
         }
+        if tools:
+            body["tools"] = tools
+            body["parallel_tool_calls"] = bool(parallel_tool_calls)
+            if tool_choice is not None:
+                body["tool_choice"] = tool_choice
         try:
             with _client(policy) as client:
                 response = _request_with_redirect_guard(
@@ -173,7 +240,12 @@ class OpenAICompatibleAdapter:
         choice = (data.get("choices") or [{}])[0]
         message = choice.get("message") or {}
         text = str(message.get("content") or "")
-        tool_calls = list(message.get("tool_calls") or [])
+        try:
+            tool_calls = normalize_model_completion_tool_calls(
+                list(message.get("tool_calls") or [])
+            )
+        except AdapterError:
+            raise
         usage_raw = data.get("usage") or {}
         usage = NormalizedUsage(
             input_tokens=_int_or_none(usage_raw.get("prompt_tokens")),
@@ -201,7 +273,16 @@ class OllamaAdapter:
         max_output_tokens: int,
         auth_header: dict[str, str] | None,
         policy: NetworkPolicy,
+        tools: list[dict[str, Any]] | None = None,
+        tool_choice: str | dict[str, Any] | None = None,
+        parallel_tool_calls: bool = False,
     ) -> NormalizedCompletion:
+        _ = tool_choice, parallel_tool_calls
+        if tools:
+            raise AdapterError(
+                "TOOLS_UNSUPPORTED",
+                "Ollama adapter has no verified tool-calling path in this release",
+            )
         try:
             validate_endpoint(base_url, policy)
         except NetworkPolicyError as exc:

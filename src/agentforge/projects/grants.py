@@ -120,6 +120,11 @@ def revoke_directory_grant(session: Session, grant_id: str) -> DirectoryGrant:
     return _to_contract(row)
 
 
+def get_directory_grant(session: Session, grant_id: str) -> DirectoryGrant:
+    """Return active grant contract or raise GrantError."""
+    return _to_contract(require_active_grant(session, grant_id))
+
+
 def require_active_grant(session: Session, grant_id: str) -> DirectoryGrantRow:
     row = session.get(DirectoryGrantRow, grant_id)
     if row is None:

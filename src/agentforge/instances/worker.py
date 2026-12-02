@@ -85,12 +85,19 @@ def _process_instance_operation(
         )
         stopping = op.kind in {"request_stop", "close"}
         if op.kind == "create_session":
+            from agentforge.core.config import Settings
             from agentforge.driver.control import run_admits_new_development
+            from agentforge.operations.gates import GateError, assert_dispatch_allowed
             from agentforge.runtime.control import admits_new_work, read_admission_db
 
             if not run_admits_new_development(run):
                 raise InstanceError("execution_blocked", "Run does not admit new sessions")
-            if not admits_new_work(read_admission_db(session)):
+            settings = Settings()
+            try:
+                assert_dispatch_allowed(settings, intent="new_work")
+            except GateError as exc:
+                raise InstanceError("admission_blocked", exc.message) from exc
+            if not admits_new_work(read_admission_db(session, settings=settings)):
                 raise InstanceError("admission_blocked", "platform admission refuses new sessions")
         if op.status != "prepared":
             return {"status": op.status, "operationId": op.id}
@@ -252,11 +259,15 @@ def _process_instance_operation(
             instance.activity = "idle"
             instance.status = "idle"
         elif kind == "request_stop" and support == "confirmed":
+            inspection = result.get("inspection") if isinstance(result, dict) else None
+            inspected_quiesced = (
+                isinstance(inspection, dict) and inspection.get("writesQuiesced") is True
+            )
             op.payload_json = {
                 **op.payload_json,
                 "stopProof": {
                     "source": "adapter_host",
-                    "writesQuiesced": True,
+                    "writesQuiesced": inspected_quiesced,
                     "workspaceId": ctx.workspace_id,
                     "attemptId": ctx.attempt_id,
                     "generation": ctx.generation,
@@ -406,7 +417,9 @@ def _process_delivery(engine: Any, delivery_id: str, *, adapter_factory: Any = N
                     "execution_blocked",
                     "Task must reference a reserved InstanceAttempt (D11 dispatch)",
                 )
+            from agentforge.core.config import Settings
             from agentforge.driver.control import run_admits_new_development
+            from agentforge.operations.gates import GateError, assert_dispatch_allowed
             from agentforge.runtime.control import admits_new_work, read_admission_db
 
             if not run_admits_new_development(run):
@@ -414,7 +427,15 @@ def _process_delivery(engine: Any, delivery_id: str, *, adapter_factory: Any = N
                 delivery.status = "failed"
                 delivery.error_code = "run_control_blocked"
                 return {"status": "failed"}
-            if not admits_new_work(read_admission_db(session)):
+            settings = Settings()
+            try:
+                assert_dispatch_allowed(settings, intent="new_work")
+            except GateError:
+                delivery.transmission_status = "failed"
+                delivery.status = "failed"
+                delivery.error_code = "admission_blocked"
+                return {"status": "failed"}
+            if not admits_new_work(read_admission_db(session, settings=settings)):
                 delivery.transmission_status = "failed"
                 delivery.status = "failed"
                 delivery.error_code = "admission_blocked"
@@ -492,6 +513,39 @@ def _process_delivery(engine: Any, delivery_id: str, *, adapter_factory: Any = N
             "context": ctx.as_adapter_payload(),
             "deliveryId": delivery.id,
         }
+        if message.message_type == "task.assignment":
+            # Expand objective + deliverable paths into adapter prompt text.
+            objective = (message.payload or {}).get("objective") or ""
+            paths: list[str] = []
+            try:
+                plan = required(session, Plan, (run.id, run.plan_version))
+                delivery_spec: PlanSpec | None = (
+                    PlanSpec.model_validate(plan.spec_json) if plan.spec_json else None
+                )
+                wp_id = message.work_package_id or (message.payload or {}).get("workPackageId")
+                deliverable_wp = next(
+                    (
+                        w
+                        for w in (delivery_spec.work_packages if delivery_spec else [])
+                        if w.id == wp_id
+                    ),
+                    None,
+                )
+                if deliverable_wp is not None:
+                    paths = [
+                        d.relative_path for d in deliverable_wp.deliverables if d.relative_path
+                    ]
+            except Exception:
+                paths = []
+            lines = [
+                str(objective).strip(),
+                "",
+                "Write the deliverable files in the workspace (create/overwrite as needed):",
+            ]
+            lines.extend(f"- {p}" for p in paths)
+            lines.append("Keep changes minimal and do not ask for confirmation.")
+            envelope["text"] = "\n".join(line for line in lines if line is not None)
+            envelope["permissionMode"] = "acceptEdits"
         if message.request_id:
             from agentforge.storage.models import (
                 ArtifactCandidateRow,
@@ -583,19 +637,26 @@ def _process_delivery(engine: Any, delivery_id: str, *, adapter_factory: Any = N
         if d.claim_token != token:
             return {"status": "stale_result"}
         status = result.get("status") or result.get("support")
-        receipt = result.get("receiptRef")
+        receipt = (
+            result.get("receiptRef") or result.get("nativeSessionId") or result.get("sessionRef")
+        )
         if status in {"received", "acked", "confirmed"} and receipt:
             d.transmission_status = "received"
             d.status = "received"
             d.received_at = now()
-            d.native_receipt_ref = receipt
-        elif status == "sent" and receipt:
+            d.native_receipt_ref = str(receipt)
+        elif status in {"sent", "succeeded"} and receipt:
+            # Sync adapters (claude -p) report succeeded/sent after native side effect.
             d.transmission_status = "sent"
             d.status = "sent"
-            d.native_receipt_ref = receipt
+            d.native_receipt_ref = str(receipt)
         elif status == "unsupported":
             d.transmission_status = "failed"
             d.status = "failed"
+        elif status == "failed":
+            d.transmission_status = "failed"
+            d.status = "failed"
+            d.error_code = str(result.get("detail") or result.get("errorCode") or "adapter_failed")
         d.claim_token = None
         d.updated_at = now()
         row = required(uow.session, DeliveryAttemptRow, attempt_row.id)

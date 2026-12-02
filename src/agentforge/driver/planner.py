@@ -127,16 +127,22 @@ def choose_next_action(snapshot: CollaborationSnapshot) -> NextAction:
                 detail="await session ready",
             )
 
+    released_stages = {r.stage_id for r in snapshot.releases}
+
+    def _stage_upstream_met(stage: object) -> bool:
+        deps = getattr(stage, "dependencies", ()) or ()
+        return all(dep in released_stages for dep in deps)
+
     # 7) Dispatch first ready work package without active/unknown slot.
     for wp in snapshot.work_packages:
         if wp.work_package_id in released:
             continue
         if snapshot.active_attempt_for_wp(wp.work_package_id) is not None:
             continue
-        # Upstream gate: if stage listed and not ready/executing/released, wait.
+        # Upstream gate: blocked stages wait; pending waits only while deps unmet.
         if wp.stage_id:
             stage_for_wp = next((s for s in snapshot.stages if s.stage_id == wp.stage_id), None)
-            if stage_for_wp is not None and stage_for_wp.status in ("pending", "blocked"):
+            if stage_for_wp is not None and stage_for_wp.status == "blocked":
                 return NextAction(
                     kind="register_wait",
                     stage_id=wp.stage_id,
@@ -145,6 +151,17 @@ def choose_next_action(snapshot: CollaborationSnapshot) -> NextAction:
                     wait_key=f"dep:{wp.stage_id}",
                     detail=f"stage {stage_for_wp.status}",
                 )
+            if stage_for_wp is not None and stage_for_wp.status == "pending":
+                if not _stage_upstream_met(stage_for_wp):
+                    return NextAction(
+                        kind="register_wait",
+                        stage_id=wp.stage_id,
+                        work_package_id=wp.work_package_id,
+                        wait_reason="dependency",
+                        wait_key=f"dep:{wp.stage_id}",
+                        detail="stage pending upstream",
+                    )
+                # Root / deps-released pending stage is eligible to start.
             if (
                 stage_for_wp is not None
                 and stage_for_wp.write_access_closed

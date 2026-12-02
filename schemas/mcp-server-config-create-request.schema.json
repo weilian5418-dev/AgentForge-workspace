@@ -1,0 +1,182 @@
+{
+  "$defs": {
+    "McpStdioExecutionRef": {
+      "additionalProperties": false,
+      "properties": {
+        "executionProfileRef": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Executionprofileref",
+          "type": "string"
+        },
+        "profileVersion": {
+          "minimum": 1,
+          "title": "Profileversion",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "executionProfileRef",
+        "profileVersion"
+      ],
+      "title": "McpStdioExecutionRef",
+      "type": "object"
+    },
+    "McpStreamableHttpEndpoint": {
+      "additionalProperties": false,
+      "properties": {
+        "allowLoopback": {
+          "default": false,
+          "title": "Allowloopback",
+          "type": "boolean"
+        },
+        "networkPolicyRef": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Networkpolicyref",
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "networkPolicyRef"
+      ],
+      "title": "McpStreamableHttpEndpoint",
+      "type": "object"
+    },
+    "McpTimeouts": {
+      "additionalProperties": false,
+      "properties": {
+        "callSeconds": {
+          "default": 60,
+          "maximum": 600,
+          "minimum": 1,
+          "title": "Callseconds",
+          "type": "integer"
+        },
+        "connectSeconds": {
+          "default": 10,
+          "maximum": 120,
+          "minimum": 1,
+          "title": "Connectseconds",
+          "type": "integer"
+        },
+        "initializeSeconds": {
+          "default": 30,
+          "maximum": 300,
+          "minimum": 1,
+          "title": "Initializeseconds",
+          "type": "integer"
+        },
+        "listToolsSeconds": {
+          "default": 30,
+          "maximum": 300,
+          "minimum": 1,
+          "title": "Listtoolsseconds",
+          "type": "integer"
+        },
+        "wallDeadlineSeconds": {
+          "default": 120,
+          "maximum": 900,
+          "minimum": 1,
+          "title": "Walldeadlineseconds",
+          "type": "integer"
+        }
+      },
+      "title": "McpTimeouts",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Register a draft server config — does not connect or launch.",
+  "properties": {
+    "credentialRef": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Credentialref"
+    },
+    "displayName": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Displayname",
+      "type": "string"
+    },
+    "enabled": {
+      "default": false,
+      "title": "Enabled",
+      "type": "boolean"
+    },
+    "endpoint": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/McpStreamableHttpEndpoint"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "expectedProtocols": {
+      "items": {
+        "enum": [
+          "2025-11-25",
+          "2025-06-18",
+          "2025-03-26",
+          "2024-11-05"
+        ],
+        "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Expectedprotocols",
+      "type": "array"
+    },
+    "stdio": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/McpStdioExecutionRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "timeouts": {
+      "$ref": "#/$defs/McpTimeouts"
+    },
+    "transport": {
+      "enum": [
+        "streamable_http",
+        "stdio"
+      ],
+      "title": "Transport",
+      "type": "string"
+    }
+  },
+  "required": [
+    "displayName",
+    "transport"
+  ],
+  "title": "McpServerConfigCreateRequest",
+  "type": "object"
+}

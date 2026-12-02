@@ -185,6 +185,56 @@ def test_expired_ticket(tmp_path: Path) -> None:
     assert exc.value.code == "expired"
 
 
+def test_frozen_workspace_cannot_issue_write_profile(tmp_path: Path) -> None:
+    from agentforge.storage.models import GitWorkspaceRow
+
+    session = _MemSession()
+    now = datetime.now(UTC)
+    session.add(
+        GitWorkspaceRow(
+            id="ws_1",
+            project_id="proj_1",
+            baseline_id="base_1",
+            strategy="worktree",
+            status="frozen",
+            worktree_path=str(tmp_path.resolve()),
+            source_root=str(tmp_path.resolve()),
+            created_at=now,
+            updated_at=now,
+        )
+    )
+    svc = RunnerService(session)  # type: ignore[arg-type]
+    with pytest.raises(RunnerError) as exc:
+        _issue(svc, tmp_path, profile_id="prepare_dir", params={"path": "out"})
+    assert exc.value.code == "workspace_frozen"
+
+
+def test_workspace_root_mismatch_rejected(tmp_path: Path) -> None:
+    from agentforge.storage.models import GitWorkspaceRow
+
+    session = _MemSession()
+    now = datetime.now(UTC)
+    other = tmp_path / "other"
+    other.mkdir()
+    session.add(
+        GitWorkspaceRow(
+            id="ws_1",
+            project_id="proj_1",
+            baseline_id="base_1",
+            strategy="worktree",
+            status="active",
+            worktree_path=str(other.resolve()),
+            source_root=str(other.resolve()),
+            created_at=now,
+            updated_at=now,
+        )
+    )
+    svc = RunnerService(session)  # type: ignore[arg-type]
+    with pytest.raises(RunnerError) as exc:
+        _issue(svc, tmp_path, profile_id="prepare_dir", params={"path": "out"})
+    assert exc.value.code == "workspace_mismatch"
+
+
 def test_container_profile_blocked(tmp_path: Path) -> None:
     session = _MemSession()
     svc = RunnerService(session)  # type: ignore[arg-type]
@@ -328,3 +378,53 @@ def test_execute_profile_check_allowlist(tmp_path: Path) -> None:
         params={"check": "shell", "cmd": "echo hi"},
     )
     assert blocked["status"] == "blocked"
+
+
+def test_available_container_reaches_dispatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "agentforge.runner.service.container_runtime_available", lambda: (True, "ok")
+    )
+    svc = RunnerService(_MemSession())  # type: ignore[arg-type]
+    ticket = _issue(
+        svc,
+        tmp_path,
+        profile_id="run_in_container",
+        params={"image": "example/check@sha256:" + "a" * 64, "command": ["check"]},
+    )
+    claim = svc.claim_execution(
+        RunnerExecuteRequest.model_validate(
+            {"operationId": ticket.operation_id, "actionDigest": ticket.action_digest}
+        )
+    )
+    assert isinstance(claim, RunnerDispatch)
+    done = svc.finish_execution(claim, {"status": "succeeded", "exitCode": 0})
+    assert done.process_ref == f"docker:{ticket.operation_id}"
+    assert done.result["executionReceipt"]["runnerSynchronousOnly"] is False
+    with pytest.raises(RunnerError, match="synchronous"):
+        svc.record_stop_evidence(ticket.operation_id)
+
+
+def test_container_invalid_input_blocked_before_claim(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def must_not_probe():
+        raise AssertionError("invalid params must not probe daemon")
+
+    monkeypatch.setattr("agentforge.runner.service.container_runtime_available", must_not_probe)
+    svc = RunnerService(_MemSession())  # type: ignore[arg-type]
+    ticket = _issue(
+        svc,
+        tmp_path,
+        profile_id="run_in_container",
+        params={"image": "example:latest", "command": ["check"]},
+    )
+    claim = svc.claim_execution(
+        RunnerExecuteRequest.model_validate(
+            {"operationId": ticket.operation_id, "actionDigest": ticket.action_digest}
+        )
+    )
+    assert not isinstance(claim, RunnerDispatch)
+    assert claim.status == "blocked"
+    assert claim.result["errorCode"] == "image_digest_required"

@@ -16,6 +16,7 @@ from agentforge.artifacts.store import ArtifactStore
 from agentforge.contracts.delivery import (
     AcceptanceDecisionRequest,
     AcceptanceResult,
+    ArtifactLocation,
     DeliveryManifestPayload,
     DeliveryPointerView,
 )
@@ -27,8 +28,14 @@ from agentforge.queries.authorization import (
 )
 from agentforge.storage.models import (
     AcceptanceDecisionRow,
+    AgentInstanceRow,
+    ArtifactCandidateRow,
     DeliveryManifestRow,
+    GitWorkspaceRow,
+    IntegrationSelectionRow,
+    IntegrationVersionRow,
     Outbox,
+    Project,
     Run,
     RunDeliveryRow,
 )
@@ -189,13 +196,147 @@ def load_manifest_payload(
     return row, payload
 
 
-def get_delivery_pointer(session: Session, *, run_id: str) -> DeliveryPointerView:
+def resolve_artifact_locations(
+    session: Session,
+    *,
+    run_id: str,
+    delivery: RunDeliveryRow,
+    state_dir: str | None = None,
+) -> list[ArtifactLocation]:
+    """Assemble host path hints for the delivery UI — best-effort, non-authoritative."""
+    from pathlib import Path
+
+    locations: list[ArtifactLocation] = []
+    seen: set[tuple[str, str]] = set()
+
+    def _add(
+        *,
+        kind: str,
+        path: str,
+        label: str | None = None,
+        workspace_id: str | None = None,
+        relative_path: str | None = None,
+        candidate_id: str | None = None,
+    ) -> None:
+        cleaned = path.strip()
+        if not cleaned:
+            return
+        key = (kind, cleaned)
+        if key in seen:
+            return
+        seen.add(key)
+        locations.append(
+            ArtifactLocation.model_validate(
+                {
+                    "kind": kind,
+                    "path": cleaned[:512],
+                    "label": label,
+                    "workspaceId": workspace_id,
+                    "relativePath": relative_path,
+                    "candidateId": candidate_id,
+                }
+            )
+        )
+
+    run = session.get(Run, run_id)
+    if run is None:
+        return locations
+    project = session.get(Project, run.project_id)
+    if project is not None:
+        _add(kind="project_root", path=project.root_path, label="授权项目目录")
+        if project.workspace_root:
+            _add(
+                kind="project_workspace",
+                path=project.workspace_root,
+                label="项目托管工作区",
+            )
+
+    # A shared project/baseline does not mean another run's worktree belongs to
+    # this delivery. Only report workspaces bound to this run's actual instances.
+    workspace_ids = set(
+        session.scalars(
+            select(AgentInstanceRow.workspace_id).where(AgentInstanceRow.run_id == run_id)
+        ).all()
+    ) - {None}
+    workspaces = (
+        list(
+            session.scalars(
+                select(GitWorkspaceRow)
+                .where(
+                    GitWorkspaceRow.project_id == run.project_id,
+                    GitWorkspaceRow.id.in_(workspace_ids),
+                )
+                .order_by(GitWorkspaceRow.created_at.desc())
+            ).all()
+        )
+        if workspace_ids
+        else []
+    )
+    for ws in workspaces[:8]:
+        _add(
+            kind="git_worktree",
+            path=ws.worktree_path,
+            label=f"Git worktree ({ws.id})",
+            workspace_id=ws.id,
+        )
+
+    version = (
+        session.get(IntegrationVersionRow, delivery.current_version_id)
+        if delivery.current_version_id
+        else None
+    )
+    if version is not None and state_dir:
+        version_path = Path(state_dir) / "integration_builds" / "_checks" / version.id
+        _add(
+            kind="integration_version",
+            path=str(version_path),
+            label=f"集成版本物化目录 ({version.id})",
+        )
+
+    selection = (
+        session.get(IntegrationSelectionRow, version.selection_id)
+        if version is not None and version.selection_id
+        else None
+    )
+    if selection is not None:
+        for binding in selection.source_bindings or []:
+            candidate_id = str(binding.get("candidateId") or "")
+            if not candidate_id:
+                continue
+            candidate = session.get(ArtifactCandidateRow, candidate_id)
+            if candidate is None:
+                continue
+            workspace = session.get(GitWorkspaceRow, candidate.workspace_id)
+            if workspace is None or not workspace.worktree_path:
+                continue
+            abs_path = str(Path(workspace.worktree_path) / candidate.relative_path)
+            _add(
+                kind="member_file",
+                path=abs_path,
+                label=candidate.relative_path,
+                workspace_id=workspace.id,
+                relative_path=candidate.relative_path,
+                candidate_id=candidate.id,
+            )
+
+    return locations[:64]
+
+
+def get_delivery_pointer(
+    session: Session,
+    *,
+    run_id: str,
+    state_dir: str | None = None,
+) -> DeliveryPointerView:
     delivery = get_or_create_delivery(session, run_id)
     manifest_hash = None
     if delivery.current_manifest_id:
         m = session.get(DeliveryManifestRow, delivery.current_manifest_id)
         if m is not None:
             manifest_hash = m.manifest_hash
+    locations = resolve_artifact_locations(
+        session, run_id=run_id, delivery=delivery, state_dir=state_dir
+    )
     return DeliveryPointerView.model_validate(
         {
             "runId": run_id,
@@ -207,6 +348,7 @@ def get_delivery_pointer(session: Session, *, run_id: str) -> DeliveryPointerVie
             "acceptanceStatus": delivery.acceptance_status,
             "invalidatedReason": delivery.invalidated_reason,
             "etag": f"delivery:{delivery.delivery_revision}",
+            "artifactLocations": [loc.model_dump(mode="json", by_alias=True) for loc in locations],
         }
     )
 

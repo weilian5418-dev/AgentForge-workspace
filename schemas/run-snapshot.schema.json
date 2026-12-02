@@ -788,6 +788,173 @@
       "title": "RunOverview",
       "type": "object"
     },
+    "SnapshotAllowedAction": {
+      "additionalProperties": false,
+      "description": "Whether a named UI action is currently plausible — re-auth on click.",
+      "properties": {
+        "action": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "allowed": {
+          "title": "Allowed",
+          "type": "boolean"
+        },
+        "disabledReason": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Disabledreason"
+        },
+        "href": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Href"
+        },
+        "requiresVersions": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Requiresversions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "action",
+        "allowed"
+      ],
+      "title": "SnapshotAllowedAction",
+      "type": "object"
+    },
+    "SnapshotBlocker": {
+      "additionalProperties": false,
+      "description": "User-visible blocker — advisory; does not grant authority.",
+      "properties": {
+        "code": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "href": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Href"
+        },
+        "message": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "owner": {
+          "default": "system",
+          "enum": [
+            "user",
+            "system",
+            "agent"
+          ],
+          "title": "Owner",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "SnapshotBlocker",
+      "type": "object"
+    },
+    "SnapshotNextAction": {
+      "additionalProperties": false,
+      "description": "Prioritized next step for the operator — not an auto-execute grant.",
+      "properties": {
+        "action": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "href": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Href"
+        },
+        "label": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "priority": {
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "action",
+        "label",
+        "priority"
+      ],
+      "title": "SnapshotNextAction",
+      "type": "object"
+    },
     "StageSummary": {
       "additionalProperties": false,
       "properties": {
@@ -845,6 +1012,74 @@
       "title": "StageSummary",
       "type": "object"
     },
+    "UserGuidance": {
+      "additionalProperties": false,
+      "description": "Unified projection: stage copy + blockers + allowed/next actions.",
+      "properties": {
+        "allowedActions": {
+          "items": {
+            "$ref": "#/$defs/SnapshotAllowedAction"
+          },
+          "maxItems": 32,
+          "title": "Allowedactions",
+          "type": "array"
+        },
+        "blockers": {
+          "items": {
+            "$ref": "#/$defs/SnapshotBlocker"
+          },
+          "maxItems": 16,
+          "title": "Blockers",
+          "type": "array"
+        },
+        "lastProgressAt": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lastprogressat"
+        },
+        "nextActions": {
+          "items": {
+            "$ref": "#/$defs/SnapshotNextAction"
+          },
+          "maxItems": 8,
+          "title": "Nextactions",
+          "type": "array"
+        },
+        "stageDetail": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stagedetail"
+        },
+        "stageLabel": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Stagelabel",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stageLabel"
+      ],
+      "title": "UserGuidance",
+      "type": "object"
+    },
     "WaitSummary": {
       "additionalProperties": false,
       "properties": {
@@ -875,8 +1110,35 @@
     "agentCounts": {
       "$ref": "#/$defs/AgentCounts"
     },
+    "approval": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approval"
+    },
     "binding": {
       "$ref": "#/$defs/ExecutionBindingOverview"
+    },
+    "changeTotals": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Changetotals",
+      "type": "object"
+    },
+    "code": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Code",
+      "type": "object"
     },
     "currentDelivery": {
       "anyOf": [
@@ -888,6 +1150,64 @@
         }
       ],
       "default": null
+    },
+    "dependencies": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "maxItems": 128,
+      "title": "Dependencies",
+      "type": "array"
+    },
+    "files": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "maxItems": 512,
+      "title": "Files",
+      "type": "array"
+    },
+    "goal": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Goal"
+    },
+    "guidance": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UserGuidance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Id"
     },
     "inventoryRevision": {
       "anyOf": [
@@ -922,14 +1242,45 @@
       "title": "Latestsequence",
       "type": "integer"
     },
+    "messages": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "maxItems": 512,
+      "title": "Messages",
+      "type": "array"
+    },
     "progress": {
       "$ref": "#/$defs/ProgressSummary"
+    },
+    "project": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Project"
     },
     "replayFloorSequence": {
       "default": 0,
       "minimum": 0,
       "title": "Replayfloorsequence",
       "type": "integer"
+    },
+    "roles": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "maxItems": 64,
+      "title": "Roles",
+      "type": "array"
     },
     "run": {
       "$ref": "#/$defs/RunOverview"
@@ -948,6 +1299,50 @@
     },
     "stageSummary": {
       "$ref": "#/$defs/StageSummary"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "enum": [
+            "draft",
+            "preflight",
+            "routing",
+            "planning",
+            "awaiting_approval",
+            "awaiting_confirmation",
+            "preparing",
+            "running",
+            "awaiting_acceptance",
+            "completed",
+            "pause_requested",
+            "paused",
+            "blocked",
+            "cancel_requested",
+            "canceled",
+            "failed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Status"
+    },
+    "statusLabel": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Statuslabel"
     },
     "waitSummary": {
       "$ref": "#/$defs/WaitSummary"

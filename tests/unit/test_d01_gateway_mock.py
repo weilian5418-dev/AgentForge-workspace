@@ -111,7 +111,13 @@ def test_invoke_success_settles_known_usage(tmp_path) -> None:
             source="provider_reported",
         ),
         provider_request_id="req_1",
-        tool_calls=[{"type": "function", "function": {"name": "noop"}}],
+        tool_calls=[
+            {
+                "id": "tc_noop_1",
+                "type": "function",
+                "function": {"name": "noop", "arguments": "{}"},
+            }
+        ],
     )
 
     with patch("agentforge.models.gateway.get_adapter") as get_adapter:
@@ -132,5 +138,10 @@ def test_invoke_success_settles_known_usage(tmp_path) -> None:
     assert call.status == "succeeded"
     assert call.result_text == "pong"
     assert any(isinstance(r, UsageRecordRow) for r in session.added)
-    # Tool calls must not be executed — only present on adapter result.
+    # Tool calls are persisted structurally; gateway never executes them.
+    assert len(call.result_tool_calls) == 1
+    assert call.result_tool_calls[0].id == "tc_noop_1"
+    assert call.result_tool_calls[0].function.name == "noop"
     adapter.complete.assert_called_once()
+    # complete() must not receive an execute/tools-run side channel.
+    assert "execute" not in adapter.complete.call_args.kwargs

@@ -105,6 +105,19 @@ class DispatchService:
         release_ids = find_release_ids_for_upstream(
             self.session, upstream_stage_ids=upstream_stage_ids
         )
+        # Promote root / deps-met pending → ready before attempt reservation.
+        if stage.status == "pending":
+            deps = list(stage.dependencies or [])
+            unmet = [
+                d
+                for d in deps
+                if not find_release_ids_for_upstream(self.session, upstream_stage_ids=[d])
+            ]
+            if unmet:
+                raise InstanceError("upstream_not_released", ",".join(unmet))
+            stage.status = "ready"
+            stage.waiting_reason = "none"
+            stage.updated_at = _now(self.session)
         required_upstream_wps = set(wp.depends_on or [])
         bundle = self.inputs.resolve(
             run_id=run.id,
@@ -257,12 +270,19 @@ class DispatchService:
         }
 
     def _assert_run_admits_dispatch(self, run: Run) -> None:
+        from agentforge.core.config import Settings
         from agentforge.driver.control import run_admits_new_development
+        from agentforge.operations.gates import GateError, assert_dispatch_allowed
         from agentforge.runtime.control import admits_new_work, read_admission_db
 
         if not run_admits_new_development(run):
             raise InstanceError("execution_blocked", f"run status {run.status} refuses dispatch")
-        if not admits_new_work(read_admission_db(self.session)):
+        settings = Settings()
+        try:
+            assert_dispatch_allowed(settings, intent="new_work")
+        except GateError as exc:
+            raise InstanceError("admission_blocked", exc.message) from exc
+        if not admits_new_work(read_admission_db(self.session, settings=settings)):
             raise InstanceError("admission_blocked", "platform admission refuses new dispatch")
 
     def _select_instance(self, run: Run, *, owner_role_id: str) -> AgentInstanceRow:

@@ -1,0 +1,162 @@
+{
+  "$defs": {
+    "BuiltinContextFragment": {
+      "additionalProperties": false,
+      "properties": {
+        "byteCount": {
+          "minimum": 0,
+          "title": "Bytecount",
+          "type": "integer"
+        },
+        "contentHash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Contenthash",
+          "type": "string"
+        },
+        "fragmentId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Fragmentid",
+          "type": "string"
+        },
+        "purpose": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Purpose",
+          "type": "string"
+        },
+        "sourceKind": {
+          "enum": [
+            "system_policy",
+            "user_goal",
+            "role_message",
+            "file_snippet",
+            "tool_result",
+            "summary",
+            "tool_definition"
+          ],
+          "title": "Sourcekind",
+          "type": "string"
+        },
+        "sourceRef": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sourceref"
+        },
+        "sourceVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sourceversion"
+        }
+      },
+      "required": [
+        "fragmentId",
+        "sourceKind",
+        "contentHash",
+        "byteCount",
+        "purpose"
+      ],
+      "title": "BuiltinContextFragment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "createdAt": {
+      "format": "date-time",
+      "title": "Createdat",
+      "type": "string"
+    },
+    "fragments": {
+      "items": {
+        "$ref": "#/$defs/BuiltinContextFragment"
+      },
+      "maxItems": 256,
+      "title": "Fragments",
+      "type": "array"
+    },
+    "grantId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Grantid",
+      "type": "string"
+    },
+    "manifestId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Manifestid",
+      "type": "string"
+    },
+    "providerConfigVersion": {
+      "minimum": 1,
+      "title": "Providerconfigversion",
+      "type": "integer"
+    },
+    "providerId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Providerid",
+      "type": "string"
+    },
+    "sessionId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sessionid"
+    },
+    "toolsetHash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Toolsethash"
+    }
+  },
+  "required": [
+    "manifestId",
+    "grantId",
+    "providerId",
+    "providerConfigVersion",
+    "createdAt"
+  ],
+  "title": "BuiltinContextManifest",
+  "type": "object"
+}

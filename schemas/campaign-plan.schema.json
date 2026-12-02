@@ -1,0 +1,75 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "authorizationStatus": {
+      "default": "not_authorized",
+      "enum": [
+        "not_authorized",
+        "authorized",
+        "blocked",
+        "expired"
+      ],
+      "title": "Authorizationstatus",
+      "type": "string"
+    },
+    "candidateId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Candidateid",
+      "type": "string"
+    },
+    "execute": {
+      "default": false,
+      "title": "Execute",
+      "type": "boolean"
+    },
+    "lanePolicy": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Lanepolicy",
+      "type": "object"
+    },
+    "planHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Planhash",
+      "type": "string"
+    },
+    "planId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Planid",
+      "type": "string"
+    },
+    "policyVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Policyversion",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "scopeId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Scopeid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "planId",
+    "planHash",
+    "candidateId",
+    "scopeId",
+    "policyVersion"
+  ],
+  "title": "CampaignPlan",
+  "type": "object"
+}

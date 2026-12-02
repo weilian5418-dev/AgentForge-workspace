@@ -1,0 +1,27 @@
+{
+  "additionalProperties": false,
+  "description": "Materialize accepted delivery members into the authorized project root.",
+  "properties": {
+    "deliveryRevision": {
+      "minimum": 1,
+      "title": "Deliveryrevision",
+      "type": "integer"
+    },
+    "manifestHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Manifesthash",
+      "type": "string"
+    },
+    "overwrite": {
+      "default": false,
+      "title": "Overwrite",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "manifestHash",
+    "deliveryRevision"
+  ],
+  "title": "DeliveryExportRequest",
+  "type": "object"
+}

@@ -1,0 +1,90 @@
+{
+  "$defs": {
+    "SectionRequirement": {
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Aliases",
+          "type": "array"
+        },
+        "criterionId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Criterionid",
+          "type": "string"
+        },
+        "heading": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Heading",
+          "type": "string"
+        },
+        "minimumCharacters": {
+          "default": 0,
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Minimumcharacters",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "criterionId",
+        "heading"
+      ],
+      "title": "SectionRequirement",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "allowRawHtml": {
+      "default": false,
+      "title": "Allowrawhtml",
+      "type": "boolean"
+    },
+    "dialect": {
+      "const": "commonmark-af-v1",
+      "default": "commonmark-af-v1",
+      "title": "Dialect",
+      "type": "string"
+    },
+    "externalLinkPolicy": {
+      "default": "offline",
+      "enum": [
+        "offline",
+        "authorized_probe"
+      ],
+      "title": "Externallinkpolicy",
+      "type": "string"
+    },
+    "minimumSectionCharacters": {
+      "default": 0,
+      "maximum": 100000,
+      "minimum": 0,
+      "title": "Minimumsectioncharacters",
+      "type": "integer"
+    },
+    "requireSourceMapping": {
+      "default": true,
+      "title": "Requiresourcemapping",
+      "type": "boolean"
+    },
+    "requiredSections": {
+      "items": {
+        "$ref": "#/$defs/SectionRequirement"
+      },
+      "maxItems": 64,
+      "title": "Requiredsections",
+      "type": "array"
+    }
+  },
+  "title": "MarkdownRequirements",
+  "type": "object"
+}

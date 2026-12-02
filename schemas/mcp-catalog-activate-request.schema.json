@@ -1,0 +1,98 @@
+{
+  "$defs": {
+    "McpToolActivationItem": {
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "anyOf": [
+            {
+              "maxLength": 8,
+              "minLength": 3,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "definitionHash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Definitionhash",
+          "type": "string"
+        },
+        "effectClass": {
+          "enum": [
+            "read",
+            "reversible_write",
+            "external_write",
+            "unknown"
+          ],
+          "title": "Effectclass",
+          "type": "string"
+        },
+        "maxCost": {
+          "anyOf": [
+            {
+              "pattern": "^(0|[1-9]\\d*)(\\.\\d{1,8})?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxcost"
+        },
+        "originalName": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Originalname",
+          "type": "string"
+        },
+        "verifiedFree": {
+          "default": false,
+          "title": "Verifiedfree",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "originalName",
+        "definitionHash",
+        "effectClass"
+      ],
+      "title": "McpToolActivationItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "expectedCatalogHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Expectedcataloghash",
+      "type": "string"
+    },
+    "expectedConfigVersion": {
+      "minimum": 1,
+      "title": "Expectedconfigversion",
+      "type": "integer"
+    },
+    "tools": {
+      "items": {
+        "$ref": "#/$defs/McpToolActivationItem"
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "title": "Tools",
+      "type": "array"
+    }
+  },
+  "required": [
+    "expectedConfigVersion",
+    "expectedCatalogHash",
+    "tools"
+  ],
+  "title": "McpCatalogActivateRequest",
+  "type": "object"
+}

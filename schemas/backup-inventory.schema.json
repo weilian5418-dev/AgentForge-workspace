@@ -1,0 +1,371 @@
+{
+  "$defs": {
+    "BackupObjectRef": {
+      "additionalProperties": false,
+      "properties": {
+        "objectHash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Objecthash",
+          "type": "string"
+        },
+        "sourceId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sourceid"
+        },
+        "sourceModule": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Sourcemodule",
+          "type": "string"
+        }
+      },
+      "required": [
+        "objectHash",
+        "sourceModule"
+      ],
+      "title": "BackupObjectRef",
+      "type": "object"
+    },
+    "CompatibilityVector": {
+      "additionalProperties": false,
+      "description": "Multi-schema version vector — app revision alone is never enough.",
+      "properties": {
+        "adapterEvidenceVersions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Adapterevidenceversions",
+          "type": "object"
+        },
+        "appAlembicRevision": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Appalembicrevision",
+          "type": "string"
+        },
+        "buildId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Buildid"
+        },
+        "builtinEngineVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Builtinengineversion"
+        },
+        "configSchemaVersion": {
+          "default": "1",
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Configschemaversion",
+          "type": "string"
+        },
+        "deploymentEpoch": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Deploymentepoch",
+          "type": "integer"
+        },
+        "graphCheckpointerVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Graphcheckpointerversion"
+        },
+        "indexSchemaVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Indexschemaversion"
+        },
+        "packageVersion": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Packageversion",
+          "type": "string"
+        },
+        "platform": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Platform",
+          "type": "string"
+        },
+        "pythonVersion": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Pythonversion",
+          "type": "string"
+        },
+        "queueSchemaVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Queueschemaversion"
+        },
+        "schemaVersion": {
+          "const": "1",
+          "default": "1",
+          "title": "Schemaversion",
+          "type": "string"
+        },
+        "serdeVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Serdeversion"
+        },
+        "templateFormatVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Templateformatversion"
+        },
+        "ticketProtocolVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ticketprotocolversion"
+        },
+        "toolProtocolVersion": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Toolprotocolversion"
+        }
+      },
+      "required": [
+        "packageVersion",
+        "pythonVersion",
+        "platform",
+        "appAlembicRevision"
+      ],
+      "title": "CompatibilityVector",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "compatibility": {
+      "$ref": "#/$defs/CompatibilityVector"
+    },
+    "databaseNames": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Databasenames",
+      "type": "array"
+    },
+    "deploymentEpoch": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Deploymentepoch",
+      "type": "integer"
+    },
+    "excluded": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Excluded",
+      "type": "array"
+    },
+    "frozenAt": {
+      "title": "Frozenat",
+      "type": "string"
+    },
+    "installationId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Installationid"
+    },
+    "inventoryId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Inventoryid",
+      "type": "string"
+    },
+    "missingProviders": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Missingproviders",
+      "type": "array"
+    },
+    "objectRefs": {
+      "items": {
+        "$ref": "#/$defs/BackupObjectRef"
+      },
+      "title": "Objectrefs",
+      "type": "array"
+    },
+    "pinIds": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "title": "Pinids",
+      "type": "array"
+    },
+    "referenceCoverage": {
+      "default": "unknown",
+      "enum": [
+        "complete",
+        "incomplete",
+        "unknown"
+      ],
+      "title": "Referencecoverage",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "unsupported": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Unsupported",
+      "type": "array"
+    },
+    "watermark": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Watermark"
+    },
+    "workspaceSnapshotIds": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "title": "Workspacesnapshotids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "inventoryId",
+    "frozenAt",
+    "compatibility"
+  ],
+  "title": "BackupInventory",
+  "type": "object"
+}

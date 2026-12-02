@@ -1,0 +1,285 @@
+{
+  "$defs": {
+    "RecoveryObjectives": {
+      "additionalProperties": false,
+      "description": "Actual measured windows — never fill 0 when unmeasured.",
+      "properties": {
+        "approvalStatus": {
+          "default": "draft",
+          "enum": [
+            "draft",
+            "approved"
+          ],
+          "title": "Approvalstatus",
+          "type": "string"
+        },
+        "measured": {
+          "default": false,
+          "title": "Measured",
+          "type": "boolean"
+        },
+        "referenceOnly": {
+          "default": true,
+          "title": "Referenceonly",
+          "type": "boolean"
+        },
+        "rpoSeconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rposeconds"
+        },
+        "rtoControlReadySeconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rtocontrolreadyseconds"
+        },
+        "rtoDataReadableSeconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rtodatareadableseconds"
+        },
+        "rtoDispatchSeconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rtodispatchseconds"
+        },
+        "unknownReasons": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Unknownreasons",
+          "type": "array"
+        }
+      },
+      "title": "RecoveryObjectives",
+      "type": "object"
+    },
+    "RecoveryTiming": {
+      "additionalProperties": false,
+      "properties": {
+        "controlReadyAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Controlreadyat"
+        },
+        "dataReadableAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Datareadableat"
+        },
+        "dispatchReopenedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dispatchreopenedat"
+        },
+        "incidentDeclaredAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Incidentdeclaredat"
+        },
+        "reconciliationCompletedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reconciliationcompletedat"
+        },
+        "restoreRequestedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Restorerequestedat"
+        }
+      },
+      "title": "RecoveryTiming",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "backupExitZeroAlone": {
+      "default": false,
+      "title": "Backupexitzeroalone",
+      "type": "boolean"
+    },
+    "checks": {
+      "additionalProperties": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Checks",
+      "type": "object"
+    },
+    "detail": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
+    },
+    "dispatchOpened": {
+      "default": false,
+      "title": "Dispatchopened",
+      "type": "boolean"
+    },
+    "drillId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Drillid",
+      "type": "string"
+    },
+    "externalProductAuthorized": {
+      "default": false,
+      "title": "Externalproductauthorized",
+      "type": "boolean"
+    },
+    "objectives": {
+      "$ref": "#/$defs/RecoveryObjectives"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "sourceManifestHash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sourcemanifesthash"
+    },
+    "sourceSnapshotId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Sourcesnapshotid"
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "running",
+        "passed",
+        "partial",
+        "failed",
+        "not_measured"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "targetStateDir": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Targetstatedir",
+      "type": "string"
+    },
+    "timing": {
+      "$ref": "#/$defs/RecoveryTiming"
+    }
+  },
+  "required": [
+    "drillId",
+    "targetStateDir",
+    "status",
+    "objectives"
+  ],
+  "title": "RestoreDrillReport",
+  "type": "object"
+}

@@ -1,0 +1,99 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "bundlePath": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bundlepath"
+    },
+    "contentHash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Contenthash"
+    },
+    "detail": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
+    },
+    "excludesSecrets": {
+      "default": true,
+      "title": "Excludessecrets",
+      "type": "boolean"
+    },
+    "method": {
+      "enum": [
+        "git_bundle",
+        "dirty_snapshot",
+        "unsupported"
+      ],
+      "title": "Method",
+      "type": "string"
+    },
+    "portable": {
+      "default": false,
+      "title": "Portable",
+      "type": "boolean"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "snapshotId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Snapshotid",
+      "type": "string"
+    },
+    "workspaceId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Workspaceid"
+    }
+  },
+  "required": [
+    "snapshotId",
+    "method"
+  ],
+  "title": "WorkspaceSnapshotView",
+  "type": "object"
+}

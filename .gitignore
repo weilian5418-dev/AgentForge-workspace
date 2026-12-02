@@ -17,12 +17,20 @@ dist/
 .env.*
 !.env.example
 .agentforge/
+.agentforge-tmp-*/
+_t_store/
 environment/.env
 environment/.secrets/
 environment/results/
 # Artifact / git worktree scratch (local runs)
 **/artifact_store/
 **/git_worktrees/
+# Interview demo filled evidence (template stays tracked)
+samples/interview_demo/evidence/RECORD.json
+# Interview eval filled summary / unredacted raw (templates stay tracked)
+docs/benchmarks/records/SUMMARY.md
+docs/benchmarks/records/raw/
+
 # Editors / OS
 .idea/
 .vscode/

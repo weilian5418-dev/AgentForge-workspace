@@ -1,0 +1,123 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "errorCode": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Errorcode"
+    },
+    "graphToolCallId": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Graphtoolcallid"
+    },
+    "kind": {
+      "enum": [
+        "model",
+        "tool",
+        "finish",
+        "wait",
+        "summary"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "logicalStepId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Logicalstepid",
+      "type": "string"
+    },
+    "modelCallId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Modelcallid"
+    },
+    "requestHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Requesthash",
+      "type": "string"
+    },
+    "sessionId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sessionid",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "prepared",
+        "dispatched",
+        "succeeded",
+        "failed",
+        "waiting",
+        "unknown",
+        "canceled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "stepId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Stepid",
+      "type": "string"
+    },
+    "toolOperationRef": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tooloperationref"
+    }
+  },
+  "required": [
+    "stepId",
+    "sessionId",
+    "logicalStepId",
+    "kind",
+    "status",
+    "requestHash"
+  ],
+  "title": "BuiltinStepView",
+  "type": "object"
+}

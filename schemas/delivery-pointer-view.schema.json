@@ -1,4 +1,93 @@
 {
+  "$defs": {
+    "ArtifactLocation": {
+      "additionalProperties": false,
+      "description": "Host-visible path hint for operators — not a sandbox claim.",
+      "properties": {
+        "candidateId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Candidateid"
+        },
+        "kind": {
+          "enum": [
+            "project_root",
+            "project_workspace",
+            "git_worktree",
+            "integration_version",
+            "member_file"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        },
+        "path": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "relativePath": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Relativepath"
+        },
+        "workspaceId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Workspaceid"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "ArtifactLocation",
+      "type": "object"
+    }
+  },
   "additionalProperties": false,
   "properties": {
     "acceptanceStatus": {
@@ -12,6 +101,14 @@
       ],
       "title": "Acceptancestatus",
       "type": "string"
+    },
+    "artifactLocations": {
+      "items": {
+        "$ref": "#/$defs/ArtifactLocation"
+      },
+      "maxItems": 64,
+      "title": "Artifactlocations",
+      "type": "array"
     },
     "currentManifestId": {
       "anyOf": [

@@ -1,0 +1,9 @@
+schemaVersion: "3"
+name: "alias"
+a: &x "secret"
+b: *x
+plan:
+  goal: "x"
+  roles: []
+  workPackages: []
+  stages: []

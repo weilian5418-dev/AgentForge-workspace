@@ -26,7 +26,10 @@ class CursorAgentAdapter:
 
     def discover(self, environment: str) -> list[dict[str, Any]]:
         found: list[dict[str, Any]] = []
-        if environment not in {"windows_native", "windows", "wsl"}:
+        # WSL discovery requires in-distro probe; host PATH must not be relabeled as wsl.
+        if environment == "wsl":
+            return found
+        if environment not in {"windows_native", "windows"}:
             return found
         # Passive: executable presence / known install dirs — no process launch.
         exe = shutil.which("cursor")
@@ -38,7 +41,7 @@ class CursorAgentAdapter:
                     "environmentId": environment,
                     "locationRef": exe,
                     "authStatus": "unknown",
-                    "notes": ["which:cursor", "no_session_started"],
+                    "notes": ["which:cursor", "no_session_started", "wsl_discovery_unsupported"],
                 }
             )
         local = Path.home() / "AppData" / "Local" / "Programs" / "cursor"
@@ -50,7 +53,7 @@ class CursorAgentAdapter:
                     "environmentId": environment,
                     "locationRef": str(local),
                     "authStatus": "unknown",
-                    "notes": ["install_dir_present", "no_secret_read"],
+                    "notes": ["install_dir_present", "no_secret_read", "wsl_discovery_unsupported"],
                 }
             )
         return found

@@ -1,0 +1,155 @@
+{
+  "$defs": {
+    "ScopeDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "exclude_optional",
+            "limit_support_combo",
+            "keep_required"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "approverRef": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Approverref",
+          "type": "string"
+        },
+        "decisionId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Decisionid",
+          "type": "string"
+        },
+        "newScopeHash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Newscopehash"
+        },
+        "reason": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "requirementId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Requirementid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decisionId",
+        "requirementId",
+        "action",
+        "approverRef",
+        "reason"
+      ],
+      "title": "ScopeDecision",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "baselineHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Baselinehash",
+      "type": "string"
+    },
+    "decisions": {
+      "items": {
+        "$ref": "#/$defs/ScopeDecision"
+      },
+      "title": "Decisions",
+      "type": "array"
+    },
+    "disabledOptional": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "title": "Disabledoptional",
+      "type": "array"
+    },
+    "enabledOptional": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "title": "Enabledoptional",
+      "type": "array"
+    },
+    "knownLimitations": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Knownlimitations",
+      "type": "array"
+    },
+    "requirementIds": {
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "title": "Requirementids",
+      "type": "array"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "scopeHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Scopehash",
+      "type": "string"
+    },
+    "scopeId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Scopeid",
+      "type": "string"
+    },
+    "supportCombos": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Supportcombos",
+      "type": "array"
+    }
+  },
+  "required": [
+    "scopeId",
+    "scopeHash",
+    "baselineHash",
+    "requirementIds"
+  ],
+  "title": "ReleaseScope",
+  "type": "object"
+}

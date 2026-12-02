@@ -908,7 +908,8 @@
       "enum": [
         "rules",
         "model",
-        "auto"
+        "auto",
+        "template"
       ],
       "title": "Source",
       "type": "string"

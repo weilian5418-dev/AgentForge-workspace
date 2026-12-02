@@ -32,7 +32,12 @@ class GitStopEvidence(ApiInputModel):
     checked_at: UtcDateTime
 
 
-BaselineStrategy = Literal["commit_only", "managed_dirty_snapshot", "blocked"]
+BaselineStrategy = Literal[
+    "commit_only",
+    "managed_dirty_snapshot",
+    "blocked",
+    "authorized_root",
+]
 WorkspaceStatus = Literal[
     "active",
     "blocked",

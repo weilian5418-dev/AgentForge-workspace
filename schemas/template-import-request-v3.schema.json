@@ -1,0 +1,57 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "displaySourceName": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Displaysourcename"
+    },
+    "existingTemplateId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Existingtemplateid"
+    },
+    "expectedCatalogRevision": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expectedcatalogrevision"
+    },
+    "yamlText": {
+      "maxLength": 262144,
+      "minLength": 1,
+      "title": "Yamltext",
+      "type": "string"
+    }
+  },
+  "required": [
+    "yamlText"
+  ],
+  "title": "TemplateImportRequestV3",
+  "type": "object"
+}

@@ -78,7 +78,8 @@
       "enum": [
         "commit_only",
         "managed_dirty_snapshot",
-        "blocked"
+        "blocked",
+        "authorized_root"
       ],
       "title": "Strategy",
       "type": "string"

@@ -1,0 +1,96 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "bytesDeleted": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Bytesdeleted",
+      "type": "integer"
+    },
+    "candidateStateMutated": {
+      "default": false,
+      "title": "Candidatestatemutated",
+      "type": "boolean"
+    },
+    "deleted": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Deleted",
+      "type": "array"
+    },
+    "detail": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Detail"
+    },
+    "failed": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Failed",
+      "type": "array"
+    },
+    "operationId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Operationid",
+      "type": "string"
+    },
+    "previewHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Previewhash",
+      "type": "string"
+    },
+    "previewId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Previewid",
+      "type": "string"
+    },
+    "protected": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Protected",
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "preview",
+        "approved",
+        "marking",
+        "deleting",
+        "completed",
+        "failed",
+        "partial"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "operationId",
+    "status",
+    "previewId",
+    "previewHash"
+  ],
+  "title": "CleanupOperationView",
+  "type": "object"
+}

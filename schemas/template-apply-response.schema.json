@@ -1,0 +1,80 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "applicationId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Applicationid",
+      "type": "string"
+    },
+    "executionStarted": {
+      "default": false,
+      "title": "Executionstarted",
+      "type": "boolean"
+    },
+    "nextAction": {
+      "const": "assign_roles",
+      "default": "assign_roles",
+      "title": "Nextaction",
+      "type": "string"
+    },
+    "plan": {
+      "additionalProperties": true,
+      "title": "Plan",
+      "type": "object"
+    },
+    "planVersion": {
+      "minimum": 1,
+      "title": "Planversion",
+      "type": "integer"
+    },
+    "previewHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Previewhash",
+      "type": "string"
+    },
+    "previewId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Previewid",
+      "type": "string"
+    },
+    "requiresPlanConfirmation": {
+      "default": true,
+      "title": "Requiresplanconfirmation",
+      "type": "boolean"
+    },
+    "requiresRoleAssignment": {
+      "default": true,
+      "title": "Requiresroleassignment",
+      "type": "boolean"
+    },
+    "runId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Runid",
+      "type": "string"
+    },
+    "templateVersionId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Templateversionid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "applicationId",
+    "previewId",
+    "runId",
+    "planVersion",
+    "templateVersionId",
+    "previewHash",
+    "plan"
+  ],
+  "title": "TemplateApplyResponse",
+  "type": "object"
+}

@@ -39,7 +39,7 @@ ApprovalStatus = Literal[
 
 CompilationStatus = Literal["valid", "needs_input", "blocked", "invalid"]
 DiagnosticSeverity = Literal["error", "warning", "info"]
-ProposalSource = Literal["rules", "model", "auto"]
+ProposalSource = Literal["rules", "model", "auto", "template"]
 ConfirmationRequestStatus = Literal[
     "pending",
     "approved",
@@ -353,6 +353,11 @@ class ApprovalSummary(ContractModel):
     """
 
     id: OpaqueId
+    title: ShortText | None = None
+    command: ShortText | None = None
+    reason: ShortText | None = None
+    scope: ShortText | None = None
+    created_at: UtcDateTime | None = None
     run_id: OpaqueId | None = None
     instance_id: OpaqueId | None = None
     role_id: OpaqueId | None = None
@@ -380,7 +385,9 @@ class ApprovalListResponse(ContractModel):
 
 
 class ApprovalDecisionRequest(ApiInputModel):
-    decision: Literal["approve", "reject"]
+    # ``allow_once``/``deny`` are the browser vocabulary.  The service layer
+    # still records the canonical approve/reject decision.
+    decision: Literal["approve", "reject", "allow_once", "deny"]
     action_digest: Sha256Hex
     note: str | None = Field(default=None, max_length=2048)
     forward: bool = Field(

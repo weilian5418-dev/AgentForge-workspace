@@ -1,0 +1,156 @@
+{
+  "$defs": {
+    "CleanupItemView": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "delete_candidate",
+            "protected",
+            "needs_review",
+            "out_of_scope"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "estimatedBytes": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Estimatedbytes"
+        },
+        "objectHash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Objecthash"
+        },
+        "reasons": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "resourceId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resourceid"
+        },
+        "resourceKind": {
+          "enum": [
+            "object",
+            "derived_generation",
+            "log",
+            "trace",
+            "checkpoint",
+            "workspace",
+            "backup",
+            "unknown"
+          ],
+          "title": "Resourcekind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resourceKind",
+        "decision"
+      ],
+      "title": "CleanupItemView",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "candidateStateMutated": {
+      "default": false,
+      "title": "Candidatestatemutated",
+      "type": "boolean"
+    },
+    "dryRun": {
+      "default": true,
+      "title": "Dryrun",
+      "type": "boolean"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/CleanupItemView"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "physicalDeleteAllowed": {
+      "default": false,
+      "title": "Physicaldeleteallowed",
+      "type": "boolean"
+    },
+    "policyVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Policyversion",
+      "type": "string"
+    },
+    "previewHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Previewhash",
+      "type": "string"
+    },
+    "previewId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Previewid",
+      "type": "string"
+    },
+    "referenceCoverage": {
+      "enum": [
+        "complete",
+        "incomplete",
+        "unknown"
+      ],
+      "title": "Referencecoverage",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    }
+  },
+  "required": [
+    "previewId",
+    "previewHash",
+    "policyVersion",
+    "referenceCoverage",
+    "items"
+  ],
+  "title": "CleanupPreviewView",
+  "type": "object"
+}

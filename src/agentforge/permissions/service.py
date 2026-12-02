@@ -59,6 +59,11 @@ def _to_summary(row: ApprovalMappingRow) -> ApprovalSummary:
         )
     return ApprovalSummary(
         id=row.id,
+        title=row.action,
+        command=str(meta.get("parameterSummary") or row.action),
+        reason=str(meta.get("targetSummary") or "") or None,
+        scope=str(meta.get("requestedScope") or "") or None,
+        created_at=row.created_at,
         run_id=row.run_id,
         instance_id=row.instance_id,
         role_id=row.role_id,

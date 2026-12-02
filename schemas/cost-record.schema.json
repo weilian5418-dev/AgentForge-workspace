@@ -1,0 +1,90 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "currency": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Currency"
+    },
+    "estimatedAmount": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estimatedamount"
+    },
+    "observedAmount": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Observedamount"
+    },
+    "pricingVersion": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pricingversion"
+    },
+    "reportedBy": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reportedby"
+    },
+    "totalCostKnown": {
+      "default": false,
+      "title": "Totalcostknown",
+      "type": "boolean"
+    },
+    "unknownComponentCount": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Unknowncomponentcount",
+      "type": "integer"
+    }
+  },
+  "title": "CostRecord",
+  "type": "object"
+}

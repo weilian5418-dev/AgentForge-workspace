@@ -1,0 +1,56 @@
+schemaVersion: "3"
+name: "runtime fields"
+description: "must fail unknown/runtime fields via extra=forbid"
+sessionRef: "sess_should_not_import"
+plan:
+  goal: "x"
+  roles:
+    - id: implementer
+      responsibilities: "x"
+      requiredCapabilities: [createSession]
+      readScopes: []
+      writeScopes: []
+      independentReview: false
+    - id: reviewer
+      responsibilities: "y"
+      requiredCapabilities: [createSession]
+      readScopes: []
+      writeScopes: []
+      independentReview: true
+  workPackages:
+    - id: fix
+      stageId: fix_stage
+      ownerRoleId: implementer
+      objective: "x"
+      dependsOn: []
+      inputSlots: []
+      readScopes: []
+      writeScopes: []
+      policyKey: restricted
+      maxRepairRounds: 1
+      deliverables:
+        - id: out
+          kind: code
+          relativePath: "src/a.py"
+          required: true
+          independentReview: false
+          criteria:
+            - id: c1
+              description: "present"
+              required: true
+          validators:
+            - id: sha256_presence
+              version: "1"
+              criterionIds: [c1]
+              required: true
+              config: {}
+  stages:
+    - id: fix_stage
+      dependencies: []
+      requiredWorkPackages: [fix]
+      gatePolicy:
+        policy: stage_atomic
+        requiredReviewRoles: [reviewer]
+        requireUserDecision: true
+        maxRepairRounds: 1
+        conflictResolution: escalate_user

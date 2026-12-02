@@ -9,3 +9,11 @@ __all__ = [
     "get_adapter",
     "list_adapter_ids",
 ]
+
+
+def __getattr__(name: str) -> object:
+    if name == "BuiltinAgentAdapter":
+        from agentforge.adapters.builtin_agent import BuiltinAgentAdapter
+
+        return BuiltinAgentAdapter
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

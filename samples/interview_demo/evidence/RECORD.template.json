@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "interview-demo-1",
+  "recordedAt": null,
+  "environment": {
+    "os": null,
+    "agentforgeVersion": null,
+    "alembicRevision": null,
+    "python": null,
+    "note": "No secrets. Prefer versions and hashes only."
+  },
+  "products": [
+    {
+      "role": "A",
+      "productId": null,
+      "adapterId": null,
+      "productVersion": null,
+      "modelOrConfig": null
+    },
+    {
+      "role": "B",
+      "productId": null,
+      "adapterId": null,
+      "productVersion": null,
+      "modelOrConfig": null
+    }
+  ],
+  "run": {
+    "projectId": null,
+    "runId": null,
+    "planVersion": null,
+    "assignmentVersion": null,
+    "workspaces": [],
+    "lane": "offline_fixture | real_products"
+  },
+  "delivery": {
+    "integrationVersion": null,
+    "manifestHash": null,
+    "candidateContentHashes": [],
+    "checkResults": [],
+    "accepted": null,
+    "acceptedAt": null
+  },
+  "review": {
+    "reviewerPrincipal": null,
+    "decision": null,
+    "directedRework": false,
+    "reworkTargetRole": null,
+    "notes": null
+  },
+  "failureCase": {
+    "kind": null,
+    "platformCodes": [],
+    "humanDecision": null,
+    "detail": null
+  },
+  "redaction": {
+    "credentialsExcluded": true,
+    "privateSessionsExcluded": true
+  }
+}

@@ -86,6 +86,24 @@ def _pred_task_submission(session: Session, run_id: str, scope: dict[str, Any]) 
 
 
 def _pred_dependency(session: Session, run_id: str, scope: dict[str, Any]) -> bool:
+    stage_id = scope.get("stageId") or scope.get("stage_id")
+    if stage_id:
+        stage = session.get(StageRow, str(stage_id))
+        if stage is None or stage.run_id != run_id:
+            return False
+        # Satisfied once the stage can start (or already started / released).
+        if stage.status in {"ready", "executing", "released"}:
+            return True
+        deps = list(stage.dependencies or [])
+        if not deps:
+            return True
+        for dep_id in deps:
+            release = session.scalar(
+                select(ReleaseRecordRow).where(ReleaseRecordRow.stage_id == str(dep_id)).limit(1)
+            )
+            if release is None:
+                return False
+        return True
     release_ids = scope.get("releaseRecordIds") or scope.get("release_record_ids") or []
     if not release_ids:
         return False

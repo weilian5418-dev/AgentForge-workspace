@@ -20,6 +20,13 @@ from agentforge.contracts.snapshots import AcceptanceStatus, TechnicalStatus
 
 AcceptanceDecisionKind = Literal["accept", "reject", "partial_accept"]
 MemberKind = Literal["code_tree", "markdown", "pptx", "other_artifact", "diagnostic"]
+ArtifactLocationKind = Literal[
+    "project_root",
+    "project_workspace",
+    "git_worktree",
+    "integration_version",
+    "member_file",
+]
 RiskKind = Literal[
     "known_failure",
     "unsupported",
@@ -28,6 +35,17 @@ RiskKind = Literal[
     "manual_step",
     "other",
 ]
+
+
+class ArtifactLocation(ContractModel):
+    """Host-visible path hint for operators — not a sandbox claim."""
+
+    kind: ArtifactLocationKind
+    path: ShortText
+    label: ShortText | None = None
+    workspace_id: OpaqueId | None = None
+    relative_path: ShortText | None = None
+    candidate_id: OpaqueId | None = None
 
 
 class ManifestMember(ContractModel):
@@ -134,6 +152,7 @@ class DeliveryPointerView(ContractModel):
     acceptance_status: AcceptanceStatus
     invalidated_reason: ShortText | None = None
     etag: ShortText
+    artifact_locations: list[ArtifactLocation] = Field(default_factory=list, max_length=64)
 
 
 class AcceptanceDecisionRequest(ApiInputModel):
@@ -210,3 +229,32 @@ class AcceptanceResult(ContractModel):
 
 class AcceptanceDecisionListResponse(ContractModel):
     items: list[AcceptanceResult] = Field(default_factory=list, max_length=100)
+
+
+DeliveryExportFileStatus = Literal["written", "skipped_same", "conflict", "failed", "skipped"]
+
+
+class DeliveryExportRequest(ApiInputModel):
+    """Materialize accepted delivery members into the authorized project root."""
+
+    manifest_hash: Sha256Hex
+    delivery_revision: int = Field(ge=1, strict=True)
+    overwrite: bool = Field(default=False, strict=True)
+
+
+class DeliveryExportFileResult(ContractModel):
+    relative_path: ShortText
+    status: DeliveryExportFileStatus
+    detail: ShortText | None = None
+
+
+class DeliveryExportResult(ContractModel):
+    run_id: OpaqueId
+    project_root: ShortText
+    manifest_hash: Sha256Hex
+    delivery_revision: int = Field(ge=1, strict=True)
+    written_count: int = Field(ge=0, strict=True)
+    skipped_count: int = Field(ge=0, strict=True)
+    conflict_count: int = Field(ge=0, strict=True)
+    failed_count: int = Field(ge=0, strict=True)
+    files: list[DeliveryExportFileResult] = Field(default_factory=list, max_length=5000)

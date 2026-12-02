@@ -1,0 +1,111 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "contentHash": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Contenthash"
+    },
+    "id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "run",
+        "plan",
+        "assignment",
+        "instance",
+        "native_session",
+        "attempt",
+        "message",
+        "delivery",
+        "protocol",
+        "approval",
+        "action",
+        "operation",
+        "stop",
+        "candidate_set",
+        "candidate",
+        "validation",
+        "review",
+        "rework",
+        "release",
+        "integration",
+        "check",
+        "manifest",
+        "acceptance",
+        "event",
+        "log",
+        "admin_audit",
+        "builtin_session",
+        "template",
+        "retrieval",
+        "mcp",
+        "unknown"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "projectId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Projectid"
+    },
+    "runId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Runid"
+    },
+    "version": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Version"
+    }
+  },
+  "required": [
+    "kind",
+    "id"
+  ],
+  "title": "EvidenceRef",
+  "type": "object"
+}

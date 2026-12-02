@@ -1,0 +1,128 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "applyAllowed": {
+      "title": "Applyallowed",
+      "type": "boolean"
+    },
+    "compilationStatus": {
+      "enum": [
+        "valid",
+        "needs_input",
+        "blocked",
+        "invalid"
+      ],
+      "title": "Compilationstatus",
+      "type": "string"
+    },
+    "diagnostics": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "maxItems": 256,
+      "title": "Diagnostics",
+      "type": "array"
+    },
+    "expiresAt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expiresat"
+    },
+    "lifecycle": {
+      "enum": [
+        "active",
+        "applied",
+        "expired",
+        "superseded",
+        "invalidated"
+      ],
+      "title": "Lifecycle",
+      "type": "string"
+    },
+    "nextAction": {
+      "default": "none",
+      "enum": [
+        "apply",
+        "assign_roles",
+        "fix_inputs",
+        "blocked",
+        "none"
+      ],
+      "title": "Nextaction",
+      "type": "string"
+    },
+    "planSpec": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Planspec"
+    },
+    "previewHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Previewhash",
+      "type": "string"
+    },
+    "previewId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Previewid",
+      "type": "string"
+    },
+    "previewKind": {
+      "const": "instantiate",
+      "default": "instantiate",
+      "title": "Previewkind",
+      "type": "string"
+    },
+    "roleMatches": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "maxItems": 256,
+      "title": "Rolematches",
+      "type": "array"
+    },
+    "runId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Runid",
+      "type": "string"
+    },
+    "templateVersionId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Templateversionid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "previewId",
+    "runId",
+    "templateVersionId",
+    "previewHash",
+    "compilationStatus",
+    "lifecycle",
+    "applyAllowed"
+  ],
+  "title": "TemplatePreviewResponse",
+  "type": "object"
+}

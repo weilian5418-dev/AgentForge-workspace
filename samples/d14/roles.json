@@ -1,0 +1,15 @@
+{
+  "developer": {
+    "scopes": [
+      {"kind": "directory", "path": "src/"},
+      {"kind": "file", "path": "README.zh.md"}
+    ]
+  },
+  "tester": {
+    "scopes": [
+      {"kind": "file", "path": "src/api.py"},
+      {"kind": "directory", "path": "tests/"},
+      {"kind": "file", "path": "README.zh.md"}
+    ]
+  }
+}

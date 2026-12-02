@@ -117,6 +117,9 @@ class GitWorkspaceService:
         Driver/coordinator may pass ``fixed_workspace_id`` + ``fixed_worktree_path`` so a
         crash after Git create but before DB commit can reclaim the same identity instead
         of minting a second random worktree.
+
+        ``authorized_root`` binds execution directly to the grant directory (no
+        ``git worktree add``); agents write products into the user-selected folder.
         """
         project, baseline, grant = self._load_project_baseline(body.project_id, body.baseline_id)
         self._assert_source_binding(grant, body.source_root)
@@ -124,6 +127,15 @@ class GitWorkspaceService:
             raise GitWorkspaceError(
                 "directory_identity_mismatch",
                 "directoryIdentity does not match authorized grant",
+            )
+        if body.strategy == "authorized_root":
+            return self._prepare_authorized_root(
+                body,
+                project=project,
+                baseline=baseline,
+                grant=grant,
+                fixed_workspace_id=fixed_workspace_id,
+                fixed_worktree_path=fixed_worktree_path,
             )
         source = Path(body.source_root)
         if not baseline.is_git or not baseline.git_commit:
@@ -480,8 +492,6 @@ class GitWorkspaceService:
             raise GitWorkspaceError("workspace_active", str(exc)) from exc
         source = Path(row.source_root)
         path = Path(row.worktree_path)
-        if path.resolve() == source.resolve():
-            raise GitWorkspaceError("refuse_user_root", "Refusing to cleanup user source root")
         # Active / unresolved integrations always block — force cannot bypass refs.
         integrations = [
             r
@@ -505,6 +515,13 @@ class GitWorkspaceService:
                 "force_not_safe",
                 "force only applies after safe stop/freeze; not for unknown-active workspaces",
             )
+        # Never delete the user-selected directory; only close the binding row.
+        if row.strategy == "authorized_root" or path.resolve() == source.resolve():
+            row.status = "closed"
+            row.updated_at = _now()
+            row.message = "authorized_root closed without deleting user directory"
+            self.session.flush()
+            return self._worktree_view(row)
         self._force_remove_worktree(source, path)
         row.status = "closed"
         row.updated_at = _now()
@@ -552,7 +569,98 @@ class GitWorkspaceService:
         except StopProofError as exc:
             raise GitWorkspaceError(exc.code, exc.message) from exc
 
+    def _prepare_authorized_root(
+        self,
+        body: PrepareWorktreeRequest,
+        *,
+        project: Project,
+        baseline: ProjectBaselineRow,
+        grant: DirectoryGrantRow,
+        fixed_workspace_id: str | None,
+        fixed_worktree_path: Path | None,
+    ) -> WorktreeView:
+        source = Path(body.source_root).expanduser().resolve()
+        if not source.is_dir():
+            raise GitWorkspaceError(
+                "authorized_root_missing",
+                "Authorized project directory does not exist",
+            )
+        path = (
+            Path(fixed_worktree_path).expanduser().resolve()
+            if fixed_worktree_path is not None
+            else source
+        )
+        if path != source:
+            raise GitWorkspaceError(
+                "authorized_root_path_mismatch",
+                "authorized_root binding must use the grant directory itself",
+            )
+
+        workspace_id = fixed_workspace_id or f"gwt_{uuid.uuid4().hex[:16]}"
+        existing = self.session.get(GitWorkspaceRow, workspace_id)
+        if existing is not None:
+            return self._worktree_view(existing)
+
+        active_statuses = {"active", "restricted", "snapshot_frozen", "conflicted"}
+        rivals = list(
+            self.session.scalars(
+                select(GitWorkspaceRow).where(
+                    GitWorkspaceRow.project_id == project.id,
+                    GitWorkspaceRow.status.in_(tuple(active_statuses)),
+                )
+            ).all()
+        )
+        for rival in rivals:
+            if Path(rival.worktree_path).expanduser().resolve() == source:
+                raise GitWorkspaceError(
+                    "authorized_root_in_use",
+                    f"Authorized directory already bound by workspace {rival.id}",
+                )
+
+        restrictions: list[str] = ["authorized_root_live_writes"]
+        head: str | None = None
+        if baseline.is_git and baseline.git_commit:
+            head = baseline.git_commit
+            try:
+                restrictions.extend(probe_repo_limits(source))
+                dirty = porcelain_status(source)
+                if dirty["staged"] or dirty["unstaged"] or dirty["untracked"]:
+                    restrictions.append("dirty_present_in_authorized_root")
+            except (GitSafeError, OSError, SnapshotError) as exc:
+                restrictions.append(f"git_probe_limited:{getattr(exc, 'code', type(exc).__name__)}")
+        else:
+            restrictions.append("baseline_not_git_authorized_root")
+
+        status = "restricted" if any("restricted" in n for n in restrictions) else "active"
+        row = GitWorkspaceRow(
+            id=workspace_id,
+            project_id=project.id,
+            baseline_id=baseline.id,
+            strategy="authorized_root",
+            status=status,
+            worktree_path=str(source),
+            source_root=str(source),
+            head_commit=head,
+            dirty_included=True,
+            dirty_snapshot_id=body.dirty_snapshot_id,
+            attempt_id=body.attempt_id,
+            role_id=body.role_id,
+            restrictions=list(restrictions),
+            message="authorized_root; execution writes into user-selected directory",
+            created_at=_now(),
+            updated_at=_now(),
+        )
+        self.session.add(row)
+        self.session.flush()
+        return self._worktree_view(row)
+
     def _force_remove_worktree(self, source: Path, path: Path) -> None:
+        # Hard stop: never rmtree the authorized user root.
+        try:
+            if path.resolve() == source.resolve():
+                return
+        except OSError:
+            return
         if path.exists():
             try:
                 run_git(source, ["worktree", "remove", "--force", str(path)])

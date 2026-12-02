@@ -670,10 +670,19 @@ class SchemaMigration(Base):
 
 class AgentProductRow(Base):
     __tablename__ = "agent_products"
-    __table_args__ = (PrimaryKeyConstraint("id", name="agent_products_pkey"),)
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="agent_products_pkey"),
+        CheckConstraint(
+            "product_kind = ANY (ARRAY['external'::text, 'platform_builtin'::text])",
+            name="agent_products_product_kind_check",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(Text, nullable=False)
     name: Mapped[str] = mapped_column(Text, nullable=False)
+    product_kind: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'external'")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -2351,6 +2360,9 @@ class ModelCallRow(Base):
     context_manifest_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     reservation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
     result_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result_finish_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result_tool_calls_json: Mapped[list[Any] | None] = mapped_column(JSONB, nullable=True)
+    structured_result_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -2619,6 +2631,358 @@ class ArtifactValidationReportRow(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    # D13 fingerprints — nullable so legacy reports remain readable without rewrite.
+    config_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    bundle_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    input_source_versions_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    implementation_fingerprint: Mapped[str | None] = mapped_column(Text, nullable=True)
+    validation_operation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    finding_set_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    coverage_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    report_fingerprint: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class DocumentBundleRow(Base):
+    __tablename__ = "document_bundles"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="document_bundles_pkey"),
+        UniqueConstraint("bundle_hash", name="document_bundles_bundle_hash_unique"),
+        Index("ix_document_bundles_project_run", "project_id", "run_id"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    project_id: Mapped[str] = mapped_column(Text, nullable=False)
+    run_id: Mapped[str] = mapped_column(Text, nullable=False)
+    entry_candidate_id: Mapped[str] = mapped_column(Text, nullable=False)
+    entry_content_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    contract_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    bundle_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    source_versions_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    manifest_object_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class DocumentOperationRow(Base):
+    __tablename__ = "document_operations"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="document_operations_pkey"),
+        UniqueConstraint("request_key", name="document_operations_request_key_unique"),
+        Index("ix_document_operations_candidate", "candidate_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    run_id: Mapped[str] = mapped_column(Text, nullable=False)
+    candidate_id: Mapped[str] = mapped_column(Text, nullable=False)
+    bundle_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    request_key: Mapped[str] = mapped_column(Text, nullable=False)
+    request_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    validator_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    validator_version: Mapped[str | None] = mapped_column(Text, nullable=True)
+    config_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    claim_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dispatch_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    result_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class DocumentRenderReportRow(Base):
+    __tablename__ = "document_render_reports"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="document_render_reports_pkey"),
+        UniqueConstraint("operation_id", name="document_render_reports_operation_unique"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    operation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    source_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    bundle_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    render_profile_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    pdf_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    page_set_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    output_manifest_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class RetrievalSourceRow(Base):
+    __tablename__ = "retrieval_sources"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="retrieval_sources_pkey"),
+        UniqueConstraint("project_id", "binding_hash", name="retrieval_sources_binding_unique"),
+        Index("ix_retrieval_sources_project_kind", "project_id", "kind"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    project_id: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    source_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    source_version: Mapped[str | None] = mapped_column(Text, nullable=True)
+    baseline_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    candidate_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    integration_version_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    document_bundle_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    upload_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    workspace_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attempt_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    execution_generation: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    environment_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    manifest_object_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    manifest_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    binding_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    classification: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'project_internal'")
+    )
+    evidence_status: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'not_verified'")
+    )
+    snapshot_policy_version: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'source-policy-v1'")
+    )
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'ready'"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class RetrievalOperationRow(Base):
+    __tablename__ = "retrieval_operations"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="retrieval_operations_pkey"),
+        UniqueConstraint("request_key", name="retrieval_operations_request_key_unique"),
+        Index("ix_retrieval_operations_source_status", "source_id", "status"),
+        ForeignKeyConstraint(
+            ["source_id"],
+            ["app.retrieval_sources.id"],
+            name="retrieval_operations_source_fkey",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    source_id: Mapped[str] = mapped_column(Text, nullable=False)
+    project_id: Mapped[str] = mapped_column(Text, nullable=False)
+    operation_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    request_key: Mapped[str] = mapped_column(Text, nullable=False)
+    request_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    extractor_profile_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    parser_profile_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    index_policy_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    claim_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dispatch_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    result_generation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class RetrievalGenerationRow(Base):
+    __tablename__ = "retrieval_generations"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="retrieval_generations_pkey"),
+        Index("ix_retrieval_generations_source_status", "source_id", "status"),
+        ForeignKeyConstraint(
+            ["source_id"],
+            ["app.retrieval_sources.id"],
+            name="retrieval_generations_source_fkey",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    source_id: Mapped[str] = mapped_column(Text, nullable=False)
+    source_manifest_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    extractor_profile_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    parser_profile_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    index_policy_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    coverage_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    materialization_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class ContextPackRow(Base):
+    __tablename__ = "context_packs"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="context_packs_pkey"),
+        UniqueConstraint("pack_hash", name="context_packs_pack_hash_unique"),
+        Index("ix_context_packs_run_recipient", "run_id", "recipient_principal_id"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    project_id: Mapped[str] = mapped_column(Text, nullable=False)
+    run_id: Mapped[str] = mapped_column(Text, nullable=False)
+    recipient_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    recipient_principal_id: Mapped[str] = mapped_column(Text, nullable=False)
+    recipient_instance_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recipient_attempt_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recipient_session_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recipient_assignment_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    recipient_execution_generation: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    recipient_grant_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source_versions_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    policy_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    pack_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    manifest_object_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ContextSummaryRow(Base):
+    __tablename__ = "context_summaries"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="context_summaries_pkey"),
+        ForeignKeyConstraint(
+            ["pack_id"],
+            ["app.context_packs.id"],
+            name="context_summaries_pack_fkey",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    pack_id: Mapped[str] = mapped_column(Text, nullable=False)
+    strategy: Mapped[str] = mapped_column(Text, nullable=False)
+    strategy_version: Mapped[str] = mapped_column(Text, nullable=False)
+    summary_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    summary_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    source_digest: Mapped[str] = mapped_column(Text, nullable=False)
+    model_call_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    coverage_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class ContextDependencyRow(Base):
+    __tablename__ = "context_dependencies"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="context_dependencies_pkey"),
+        Index("ix_context_dependencies_dependent", "dependent_kind", "dependent_id"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    dependent_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    dependent_id: Mapped[str] = mapped_column(Text, nullable=False)
+    source_id: Mapped[str] = mapped_column(Text, nullable=False)
+    file_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    content_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    contract_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    contract_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    dependency_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class ContextTransferRow(Base):
+    __tablename__ = "context_transfers"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="context_transfers_pkey"),
+        ForeignKeyConstraint(
+            ["pack_id"],
+            ["app.context_packs.id"],
+            name="context_transfers_pack_fkey",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    pack_id: Mapped[str] = mapped_column(Text, nullable=False)
+    pack_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    recipient_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    recipient_principal_id: Mapped[str] = mapped_column(Text, nullable=False)
+    recipient_instance_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    channel: Mapped[str] = mapped_column(Text, nullable=False)
+    operation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    actual_manifest_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    state: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class IndexRetrievalFileRow(Base):
+    __tablename__ = "retrieval_files"
+    __table_args__ = (
+        PrimaryKeyConstraint("generation_id", "file_id", name="retrieval_files_pkey"),
+        Index("ix_index_retrieval_files_path", "generation_id", "path"),
+        {"schema": "index"},
+    )
+
+    generation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    file_id: Mapped[str] = mapped_column(Text, nullable=False)
+    path: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    extracted_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    encoding: Mapped[str | None] = mapped_column(Text, nullable=True)
+    extractor_version: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    exclusion_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class IndexRetrievalChunkRow(Base):
+    __tablename__ = "retrieval_chunks"
+    __table_args__ = (
+        PrimaryKeyConstraint("generation_id", "chunk_id", name="retrieval_chunks_pkey"),
+        {"schema": "index"},
+    )
+
+    generation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    chunk_id: Mapped[str] = mapped_column(Text, nullable=False)
+    file_id: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    raw_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    extracted_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    extracted_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    symbol_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    text_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    chunk_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class IndexRetrievalSymbolRow(Base):
+    __tablename__ = "retrieval_symbols"
+    __table_args__ = (
+        PrimaryKeyConstraint("generation_id", "symbol_id", name="retrieval_symbols_pkey"),
+        {"schema": "index"},
+    )
+
+    generation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    symbol_id: Mapped[str] = mapped_column(Text, nullable=False)
+    file_id: Mapped[str] = mapped_column(Text, nullable=False)
+    symbol_key: Mapped[str] = mapped_column(Text, nullable=False)
+    symbol_name: Mapped[str] = mapped_column(Text, nullable=False)
+    symbol_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    parent_symbol_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    range_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    range_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    grammar_version: Mapped[str | None] = mapped_column(Text, nullable=True)
+    parse_status: Mapped[str] = mapped_column(Text, nullable=False)
 
 
 class ArtifactPublicationRow(Base):
@@ -2720,6 +3084,1032 @@ class AsyncOperationRow(Base):
     )
 
 
+class CollaborationTemplateRow(Base):
+    __tablename__ = "collaboration_templates"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="collaboration_templates_pkey"),
+        CheckConstraint(
+            "status = ANY (ARRAY['active'::text, 'archived'::text])",
+            name="collaboration_templates_status_check",
+        ),
+        CheckConstraint("catalog_revision >= 1", name="collaboration_templates_revision_check"),
+        Index("ix_collaboration_templates_owner", "owner_principal", "updated_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    owner_principal: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'active'"))
+    catalog_revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class CollaborationTemplateVersionRow(Base):
+    __tablename__ = "collaboration_template_versions"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="collaboration_template_versions_pkey"),
+        UniqueConstraint(
+            "template_id", "version_no", name="collaboration_template_versions_unique_no"
+        ),
+        UniqueConstraint(
+            "template_id", "content_hash", name="collaboration_template_versions_unique_hash"
+        ),
+        CheckConstraint(
+            "schema_version = '3'", name="collaboration_template_versions_schema_check"
+        ),
+        CheckConstraint("version_no >= 1", name="collaboration_template_versions_no_check"),
+        CheckConstraint(
+            "source_kind = ANY (ARRAY['import'::text, 'export'::text, 'authored'::text])",
+            name="collaboration_template_versions_source_check",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    template_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("app.collaboration_templates.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    version_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    schema_version: Mapped[str] = mapped_column(Text, nullable=False)
+    document_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    content_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    hash_algo_version: Mapped[str] = mapped_column(Text, nullable=False)
+    source_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class TemplatePreviewRow(Base):
+    __tablename__ = "template_previews"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="template_previews_pkey"),
+        CheckConstraint(
+            "preview_kind = ANY (ARRAY['instantiate'::text, 'export'::text])",
+            name="template_previews_kind_check",
+        ),
+        CheckConstraint(
+            "lifecycle = ANY (ARRAY["
+            "'active'::text, 'applied'::text, 'expired'::text, "
+            "'superseded'::text, 'invalidated'::text])",
+            name="template_previews_lifecycle_check",
+        ),
+        Index("ix_template_previews_run", "run_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    preview_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    principal: Mapped[str] = mapped_column(Text, nullable=False)
+    run_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.runs.id", ondelete="CASCADE"), nullable=True
+    )
+    template_version_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("app.collaboration_template_versions.id"),
+        nullable=True,
+    )
+    source_run_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.runs.id", ondelete="CASCADE"), nullable=True
+    )
+    source_plan_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    parameters_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    bindings_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    preview_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    export_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    lifecycle: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'active'"))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class TemplateApplicationRow(Base):
+    __tablename__ = "template_applications"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="template_applications_pkey"),
+        UniqueConstraint("preview_id", name="template_applications_preview_unique"),
+        UniqueConstraint("run_id", "plan_version", name="template_applications_run_plan_unique"),
+        CheckConstraint("plan_version >= 1", name="template_applications_plan_version_check"),
+        ForeignKeyConstraint(
+            ["run_id", "plan_version"],
+            ["app.plans.run_id", "app.plans.version"],
+            name="template_applications_plan_fk",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    preview_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("app.template_previews.id"), nullable=False
+    )
+    run_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("app.runs.id", ondelete="CASCADE"), nullable=False
+    )
+    plan_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    template_version_id: Mapped[str] = mapped_column(
+        Text,
+        ForeignKey("app.collaboration_template_versions.id"),
+        nullable=False,
+    )
+    template_content_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    preview_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    parameters_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    binding_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    applied_by: Mapped[str] = mapped_column(Text, nullable=False)
+    idempotency_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class TemplateAuditEventRow(Base):
+    __tablename__ = "template_audit_events"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="template_audit_events_pkey"),
+        CheckConstraint(
+            "action = ANY (ARRAY["
+            "'import'::text, 'export'::text, 'origin_review'::text, "
+            "'archive'::text, 'preview'::text, 'apply'::text])",
+            name="template_audit_events_action_check",
+        ),
+        Index("ix_template_audit_events_template", "template_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    action: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str] = mapped_column(Text, nullable=False)
+    request_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    template_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("app.collaboration_templates.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    template_version_id: Mapped[str | None] = mapped_column(
+        Text,
+        ForeignKey("app.collaboration_template_versions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    run_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.runs.id", ondelete="SET NULL"), nullable=True
+    )
+    content_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    summary_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class McpServerRow(Base):
+    __tablename__ = "mcp_servers"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="mcp_servers_pkey"),
+        CheckConstraint(
+            "status = ANY (ARRAY['draft'::text, 'enabled'::text, 'disabled'::text])",
+            name="mcp_servers_status_check",
+        ),
+        CheckConstraint(
+            "catalog_status IS NULL OR catalog_status = ANY (ARRAY["
+            "'pending_review'::text, 'active'::text, 'stale'::text, 'rejected'::text])",
+            name="mcp_servers_catalog_status_check",
+        ),
+        CheckConstraint("config_version >= 1", name="mcp_servers_config_version_check"),
+        CheckConstraint("revision >= 1", name="mcp_servers_revision_check"),
+        Index("ix_mcp_servers_owner", "owner_principal", "updated_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    display_name: Mapped[str] = mapped_column(Text, nullable=False)
+    owner_principal: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'draft'"))
+    config_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    catalog_status: Mapped[str | None] = mapped_column(Text, nullable=True)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class McpServerConfigRow(Base):
+    __tablename__ = "mcp_server_configs"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="mcp_server_configs_pkey"),
+        UniqueConstraint(
+            "server_id", "config_version", name="mcp_server_configs_server_version_uq"
+        ),
+        CheckConstraint(
+            "transport = ANY (ARRAY['streamable_http'::text, 'stdio'::text])",
+            name="mcp_server_configs_transport_check",
+        ),
+        CheckConstraint("config_version >= 1", name="mcp_server_configs_version_check"),
+        CheckConstraint(
+            "(transport = 'streamable_http' AND endpoint_json IS NOT NULL AND stdio_json IS NULL) OR "
+            "(transport = 'stdio' AND stdio_json IS NOT NULL AND endpoint_json IS NULL)",
+            name="mcp_server_configs_transport_shape_check",
+        ),
+        ForeignKeyConstraint(
+            ["server_id"],
+            ["app.mcp_servers.id"],
+            name="mcp_server_configs_server_fk",
+            ondelete="CASCADE",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    server_id: Mapped[str] = mapped_column(Text, nullable=False)
+    config_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    config_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    transport: Mapped[str] = mapped_column(Text, nullable=False)
+    endpoint_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    stdio_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    network_policy_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    network_policy_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    credential_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    credential_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    expected_protocols_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    timeouts_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class McpCatalogSnapshotRow(Base):
+    __tablename__ = "mcp_catalog_snapshots"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="mcp_catalog_snapshots_pkey"),
+        CheckConstraint("config_version >= 1", name="mcp_catalog_snapshots_config_version_check"),
+        CheckConstraint(
+            "status = ANY (ARRAY["
+            "'pending_review'::text, 'active'::text, 'stale'::text, 'rejected'::text])",
+            name="mcp_catalog_snapshots_status_check",
+        ),
+        ForeignKeyConstraint(
+            ["server_id", "config_version"],
+            ["app.mcp_server_configs.server_id", "app.mcp_server_configs.config_version"],
+            name="mcp_catalog_snapshots_config_fk",
+        ),
+        Index("ix_mcp_catalog_snapshots_server", "server_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    server_id: Mapped[str] = mapped_column(Text, nullable=False)
+    config_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    catalog_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    protocol_version: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'pending_review'")
+    )
+    definitions_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    definitions_object_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    probe_operation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class McpToolBindingRow(Base):
+    __tablename__ = "mcp_tool_bindings"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="mcp_tool_bindings_pkey"),
+        UniqueConstraint(
+            "server_id",
+            "original_name",
+            "definition_hash",
+            "grant_version",
+            name="mcp_tool_bindings_identity_uq",
+        ),
+        CheckConstraint("grant_version >= 1", name="mcp_tool_bindings_grant_version_check"),
+        CheckConstraint("policy_version >= 1", name="mcp_tool_bindings_policy_version_check"),
+        CheckConstraint(
+            "effect_class = ANY (ARRAY["
+            "'read'::text, 'reversible_write'::text, 'external_write'::text, 'unknown'::text])",
+            name="mcp_tool_bindings_effect_check",
+        ),
+        ForeignKeyConstraint(
+            ["snapshot_id"],
+            ["app.mcp_catalog_snapshots.id"],
+            name="mcp_tool_bindings_snapshot_fk",
+        ),
+        ForeignKeyConstraint(
+            ["server_id"],
+            ["app.mcp_servers.id"],
+            name="mcp_tool_bindings_server_fk",
+            ondelete="CASCADE",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    server_id: Mapped[str] = mapped_column(Text, nullable=False)
+    snapshot_id: Mapped[str] = mapped_column(Text, nullable=False)
+    original_name: Mapped[str] = mapped_column(Text, nullable=False)
+    definition_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    effect_class: Mapped[str] = mapped_column(Text, nullable=False)
+    grant_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    policy_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    max_cost: Mapped[str | None] = mapped_column(Text, nullable=True)
+    currency: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verified_free: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    activated_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class PlatformActionAuthorizationRow(Base):
+    """Platform-tool grant ledger — no native_confirmed field."""
+
+    __tablename__ = "platform_action_authorizations"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="platform_action_authorizations_pkey"),
+        CheckConstraint(
+            "authority = ANY (ARRAY['platform_tool'::text, 'platform_builtin'::text])",
+            name="platform_action_authorizations_authority_check",
+        ),
+        CheckConstraint(
+            "status = ANY (ARRAY["
+            "'pending'::text, 'approved'::text, 'rejected'::text, "
+            "'consumed'::text, 'revoked'::text, 'expired'::text])",
+            name="platform_action_authorizations_status_check",
+        ),
+        CheckConstraint("grant_version >= 1", name="platform_action_authorizations_grant_check"),
+        Index("ix_platform_action_auth_digest", "action_digest"),
+        Index("ix_platform_action_auth_run", "run_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    authority: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'platform_tool'")
+    )
+    requester_principal: Mapped[str] = mapped_column(Text, nullable=False)
+    decided_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    context_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    run_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.runs.id", ondelete="CASCADE"), nullable=True
+    )
+    role_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    instance_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attempt_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    session_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    workspace_id: Mapped[str] = mapped_column(Text, nullable=False)
+    action_digest: Mapped[str] = mapped_column(Text, nullable=False)
+    scope: Mapped[str] = mapped_column(Text, nullable=False)
+    action_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    grant_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pending'"))
+    user_decision: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    consumed_by_operation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class McpOperationRow(Base):
+    __tablename__ = "mcp_operations"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="mcp_operations_pkey"),
+        UniqueConstraint(
+            "idempotency_domain",
+            "idempotency_key",
+            name="mcp_operations_idempotency_uq",
+        ),
+        CheckConstraint(
+            "kind = ANY (ARRAY['probe'::text, 'call'::text, 'reconcile'::text, 'close'::text])",
+            name="mcp_operations_kind_check",
+        ),
+        CheckConstraint("status_version >= 1", name="mcp_operations_status_version_check"),
+        Index("ix_mcp_operations_server_status", "server_id", "status"),
+        Index("ix_mcp_operations_run", "run_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'prepared'"))
+    status_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    server_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.mcp_servers.id", ondelete="SET NULL"), nullable=True
+    )
+    tool_binding_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.mcp_tool_bindings.id"), nullable=True
+    )
+    run_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.runs.id", ondelete="CASCADE"), nullable=True
+    )
+    instance_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attempt_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    generation: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    action_digest: Mapped[str | None] = mapped_column(Text, nullable=True)
+    grant_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.platform_action_authorizations.id"), nullable=True
+    )
+    effect_class: Mapped[str | None] = mapped_column(Text, nullable=True)
+    arguments_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    arguments_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    input_manifest_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    idempotency_domain: Mapped[str] = mapped_column(Text, nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(Text, nullable=False)
+    request_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    budget_reservation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class McpAttemptRow(Base):
+    __tablename__ = "mcp_attempts"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="mcp_attempts_pkey"),
+        UniqueConstraint("operation_id", "attempt_no", name="mcp_attempts_operation_no_uq"),
+        UniqueConstraint("dispatch_id", name="mcp_attempts_dispatch_uq"),
+        CheckConstraint("attempt_no >= 1", name="mcp_attempts_no_check"),
+        ForeignKeyConstraint(
+            ["operation_id"],
+            ["app.mcp_operations.id"],
+            name="mcp_attempts_operation_fk",
+            ondelete="CASCADE",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    operation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    attempt_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    claim_epoch: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    lease_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    dispatch_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    armed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    send_receipt_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    protocol_request_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    connector_instance_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    effect_certainty: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'unknown'")
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class McpConnectionLeaseRow(Base):
+    __tablename__ = "mcp_connection_leases"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="mcp_connection_leases_pkey"),
+        CheckConstraint("epoch >= 0", name="mcp_connection_leases_epoch_check"),
+        ForeignKeyConstraint(
+            ["server_id", "config_version"],
+            ["app.mcp_server_configs.server_id", "app.mcp_server_configs.config_version"],
+            name="mcp_connection_leases_config_fk",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    server_id: Mapped[str] = mapped_column(Text, nullable=False)
+    config_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    credential_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    subject_principal: Mapped[str] = mapped_column(Text, nullable=False)
+    security_domain: Mapped[str] = mapped_column(Text, nullable=False)
+    connector_instance_id: Mapped[str] = mapped_column(Text, nullable=False)
+    runtime_process_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    session_security_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    epoch: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    residue_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class McpResultRow(Base):
+    __tablename__ = "mcp_results"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="mcp_results_pkey"),
+        UniqueConstraint("operation_id", "attempt_id", name="mcp_results_attempt_uq"),
+        ForeignKeyConstraint(
+            ["operation_id"],
+            ["app.mcp_operations.id"],
+            name="mcp_results_operation_fk",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["attempt_id"],
+            ["app.mcp_attempts.id"],
+            name="mcp_results_attempt_fk",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    operation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    attempt_id: Mapped[str] = mapped_column(Text, nullable=False)
+    manifest_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result_bytes_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    structured_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_error: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    validation_status: Mapped[str] = mapped_column(Text, nullable=False)
+    effect_certainty: Mapped[str] = mapped_column(Text, nullable=False)
+    output_object_refs_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    provenance_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class McpUsageRecordRow(Base):
+    __tablename__ = "mcp_usage_records"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="mcp_usage_records_pkey"),
+        ForeignKeyConstraint(
+            ["operation_id"],
+            ["app.mcp_operations.id"],
+            name="mcp_usage_records_operation_fk",
+            ondelete="CASCADE",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    operation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    attempt_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reservation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    certainty: Mapped[str] = mapped_column(Text, nullable=False)
+    amount: Mapped[str | None] = mapped_column(Text, nullable=True)
+    currency: Mapped[str | None] = mapped_column(Text, nullable=True)
+    price_version: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class McpAuditEventRow(Base):
+    __tablename__ = "mcp_audit_events"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="mcp_audit_events_pkey"),
+        CheckConstraint(
+            "action = ANY (ARRAY["
+            "'register'::text, 'probe'::text, 'activate'::text, 'revoke'::text, "
+            "'cancel'::text, 'recover'::text, 'decide'::text])",
+            name="mcp_audit_events_action_check",
+        ),
+        Index("ix_mcp_audit_events_server", "server_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    action: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str] = mapped_column(Text, nullable=False)
+    request_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    server_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.mcp_servers.id", ondelete="SET NULL"), nullable=True
+    )
+    operation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reason_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    summary_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class BuiltinExecutorProfileRow(Base):
+    __tablename__ = "builtin_executor_profiles"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="builtin_executor_profiles_pkey"),
+        UniqueConstraint("id", "config_version", name="builtin_executor_profiles_id_version_uq"),
+        CheckConstraint(
+            "config_version >= 1", name="builtin_executor_profiles_config_version_check"
+        ),
+        CheckConstraint(
+            "checkpoint_format_version >= 1",
+            name="builtin_executor_profiles_checkpoint_version_check",
+        ),
+        CheckConstraint(
+            "engine = 'langchain_bounded_v1'",
+            name="builtin_executor_profiles_engine_check",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    config_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    config_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    engine: Mapped[str] = mapped_column(Text, nullable=False)
+    framework_fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
+    provider_profile_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    toolset_version: Mapped[str] = mapped_column(Text, nullable=False)
+    execution_environment: Mapped[str] = mapped_column(Text, nullable=False)
+    limits_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    features_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    delegation_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    policy_refs_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    checkpoint_format_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("1")
+    )
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class BuiltinSessionRow(Base):
+    __tablename__ = "builtin_sessions"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="builtin_sessions_pkey"),
+        UniqueConstraint("session_ref", name="builtin_sessions_session_ref_uq"),
+        CheckConstraint(
+            "profile_config_version >= 1", name="builtin_sessions_profile_version_check"
+        ),
+        CheckConstraint("execution_generation >= 1", name="builtin_sessions_generation_check"),
+        CheckConstraint("worker_epoch >= 0", name="builtin_sessions_epoch_check"),
+        CheckConstraint(
+            "status = ANY (ARRAY["
+            "'created'::text, 'active'::text, 'waiting'::text, 'quiescing'::text, "
+            "'stopped'::text, 'closed'::text, 'needs_reconciliation'::text, 'failed'::text])",
+            name="builtin_sessions_status_check",
+        ),
+        Index("ix_builtin_sessions_instance", "instance_id", "updated_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    session_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    native_session_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.native_sessions.id", ondelete="SET NULL"), nullable=True
+    )
+    instance_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("app.agent_instances.id", ondelete="CASCADE"), nullable=False
+    )
+    workspace_id: Mapped[str] = mapped_column(Text, nullable=False)
+    environment_id: Mapped[str] = mapped_column(Text, nullable=False)
+    profile_id: Mapped[str] = mapped_column(Text, nullable=False)
+    profile_config_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    run_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    plan_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    assignment_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    instance_attempt_id: Mapped[str | None] = mapped_column(
+        Text, ForeignKey("app.instance_attempts.id", ondelete="SET NULL"), nullable=True
+    )
+    execution_generation: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("1")
+    )
+    thread_namespace: Mapped[str] = mapped_column(Text, nullable=False)
+    worker_epoch: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'created'"))
+    control_request: Mapped[str | None] = mapped_column(Text, nullable=True)
+    engine: Mapped[str] = mapped_column(Text, nullable=False)
+    toolset_version: Mapped[str] = mapped_column(Text, nullable=False)
+    framework_fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
+    checkpoint_format_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("1")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class BuiltinStepRow(Base):
+    __tablename__ = "builtin_steps"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="builtin_steps_pkey"),
+        UniqueConstraint(
+            "session_id",
+            "instance_attempt_id",
+            "logical_step_id",
+            name="builtin_steps_session_attempt_step_uq",
+        ),
+        CheckConstraint(
+            "kind = ANY (ARRAY["
+            "'model'::text, 'tool'::text, 'finish'::text, 'wait'::text, 'summary'::text])",
+            name="builtin_steps_kind_check",
+        ),
+        CheckConstraint(
+            "status = ANY (ARRAY["
+            "'prepared'::text, 'dispatched'::text, 'succeeded'::text, 'failed'::text, "
+            "'waiting'::text, 'unknown'::text, 'canceled'::text])",
+            name="builtin_steps_status_check",
+        ),
+        Index("ix_builtin_steps_session", "session_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    session_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("app.builtin_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    instance_attempt_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    logical_step_id: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    request_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    graph_tool_call_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    model_call_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tool_operation_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    input_object_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result_object_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class BuiltinInboxRow(Base):
+    __tablename__ = "builtin_inbox"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="builtin_inbox_pkey"),
+        UniqueConstraint("delivery_id", name="builtin_inbox_delivery_uq"),
+        CheckConstraint(
+            "status = ANY (ARRAY["
+            "'received'::text, 'queued'::text, 'consumed'::text, 'rejected'::text])",
+            name="builtin_inbox_status_check",
+        ),
+        Index("ix_builtin_inbox_session", "session_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    session_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("app.builtin_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    delivery_id: Mapped[str] = mapped_column(Text, nullable=False)
+    message_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    message_type: Mapped[str] = mapped_column(Text, nullable=False)
+    payload_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    receipt_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'received'"))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class BuiltinWaitRow(Base):
+    __tablename__ = "builtin_waits"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="builtin_waits_pkey"),
+        UniqueConstraint("session_id", "request_id", name="builtin_waits_request_uq"),
+        CheckConstraint(
+            "status = ANY (ARRAY["
+            "'open'::text, 'resolved'::text, 'expired'::text, 'canceled'::text])",
+            name="builtin_waits_status_check",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    session_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("app.builtin_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    wait_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    request_id: Mapped[str] = mapped_column(Text, nullable=False)
+    action_digest: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decision_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'open'"))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    wake_payload_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class BuiltinSessionLeaseRow(Base):
+    __tablename__ = "builtin_session_leases"
+    __table_args__ = (
+        PrimaryKeyConstraint("session_id", name="builtin_session_leases_pkey"),
+        CheckConstraint("epoch >= 0", name="builtin_session_leases_epoch_check"),
+        CheckConstraint("cas_version >= 1", name="builtin_session_leases_cas_check"),
+    )
+
+    session_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("app.builtin_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    owner: Mapped[str | None] = mapped_column(Text, nullable=True)
+    epoch: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cas_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class BuiltinEventRow(Base):
+    __tablename__ = "builtin_events"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="builtin_events_pkey"),
+        UniqueConstraint("session_id", "sequence", name="builtin_events_session_seq_uq"),
+        CheckConstraint("sequence >= 1", name="builtin_events_sequence_check"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    session_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("app.builtin_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    sequence: Mapped[int] = mapped_column(Integer, nullable=False)
+    event_type: Mapped[str] = mapped_column(Text, nullable=False)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class BuiltinStopReportRow(Base):
+    __tablename__ = "builtin_stop_reports"
+    __table_args__ = (PrimaryKeyConstraint("id", name="builtin_stop_reports_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    session_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("app.builtin_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    instance_id: Mapped[str] = mapped_column(Text, nullable=False)
+    instance_attempt_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    workspace_id: Mapped[str] = mapped_column(Text, nullable=False)
+    execution_generation: Mapped[int] = mapped_column(Integer, nullable=False)
+    worker_epoch: Mapped[int] = mapped_column(Integer, nullable=False)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    stop_request_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    evidence_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    evidence_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    writes_quiesced: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    unknown_reasons_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class EvidenceBundleRow(Base):
+    __tablename__ = "evidence_bundles"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="evidence_bundles_pkey"),
+        UniqueConstraint("export_id", name="evidence_bundles_export_unique"),
+        Index("evidence_bundles_run_idx", "run_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    export_id: Mapped[str] = mapped_column(Text, nullable=False)
+    run_id: Mapped[str] = mapped_column(
+        Text, ForeignKey("app.runs.id", ondelete="CASCADE"), nullable=False
+    )
+    project_id: Mapped[str] = mapped_column(Text, nullable=False)
+    manifest_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    payload_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    projection_version: Mapped[str] = mapped_column(Text, nullable=False)
+    redaction_policy_version: Mapped[str] = mapped_column(Text, nullable=False)
+    body_permission: Mapped[str] = mapped_column(Text, nullable=False)
+    complete: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    gaps_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    watermarks_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'ready'"))
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class EvidenceProjectionOffsetRow(Base):
+    __tablename__ = "evidence_projection_offsets"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="evidence_projection_offsets_pkey"),
+        UniqueConstraint("source", "run_id", name="evidence_projection_offsets_source_run_uq"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    run_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_sequence: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    schema_version: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'1'"))
+    projection_version: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class DiagnosticCaptureGrantRow(Base):
+    __tablename__ = "diagnostic_capture_grants"
+    __table_args__ = (PrimaryKeyConstraint("id", name="diagnostic_capture_grants_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    scope_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    categories_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    max_captures: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    max_bytes: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("65536"))
+    redaction_policy_version: Mapped[str] = mapped_column(Text, nullable=False)
+    approved_by: Mapped[str] = mapped_column(Text, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    capture_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class AdminAuditEventRow(Base):
+    __tablename__ = "admin_audit_events"
+    __table_args__ = (
+        PrimaryKeyConstraint("audit_id", name="admin_audit_events_pkey"),
+        Index("admin_audit_events_created_idx", "created_at"),
+    )
+
+    audit_id: Mapped[str] = mapped_column(Text, nullable=False)
+    actor_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    event_type: Mapped[str] = mapped_column(Text, nullable=False)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    action_digest: Mapped[str | None] = mapped_column(Text, nullable=True)
+    request_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class MetricGoalSetRow(Base):
+    __tablename__ = "metric_goal_sets"
+    __table_args__ = (PrimaryKeyConstraint("goal_set_version", name="metric_goal_sets_pkey"),)
+
+    goal_set_version: Mapped[str] = mapped_column(Text, nullable=False)
+    approval_status: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'draft'")
+    )
+    reference_only: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    confirmed_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 APP_BASELINE_TABLES = (
     "projects",
     "runs",
@@ -2731,6 +4121,523 @@ APP_BASELINE_TABLES = (
     "run_leases",
     "idempotency_requests",
     "schema_migrations",
+)
+
+APP_V18_EVIDENCE_TABLES = (
+    "evidence_bundles",
+    "evidence_projection_offsets",
+    "diagnostic_capture_grants",
+    "admin_audit_events",
+    "metric_goal_sets",
+)
+
+APP_V18_LIFECYCLE_TABLES = (
+    "resource_pins",
+    "cleanup_plans",
+    "cleanup_operations",
+)
+
+APP_V19_OPERATIONS_TABLES = (
+    "installations",
+    "maintenance_operations",
+    "maintenance_steps",
+    "component_runtime_bindings",
+    "backup_snapshots",
+    "backup_files",
+    "backup_policies",
+    "restore_cases",
+    "restore_observations",
+    "recovery_quarantine_items",
+    "secret_rotation_operations",
+    "restore_drills",
+    "qa_campaigns",
+    "qa_case_runs",
+    "qa_gate_evaluations",
+)
+
+
+class InstallationRow(Base):
+    __tablename__ = "installations"
+    __table_args__ = (PrimaryKeyConstraint("id", name="installations_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    deployment_id: Mapped[str] = mapped_column(Text, nullable=False)
+    deployment_epoch: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    state_root: Mapped[str] = mapped_column(Text, nullable=False)
+    release_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    trust_key_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("1")
+    )
+    source_lineage: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class MaintenanceOperationRow(Base):
+    __tablename__ = "maintenance_operations"
+    __table_args__ = (PrimaryKeyConstraint("id", name="maintenance_operations_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    installation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    deployment_id: Mapped[str] = mapped_column(Text, nullable=False)
+    plan_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    from_vector_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    to_vector_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    decision_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    current_step: Mapped[str | None] = mapped_column(Text, nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class MaintenanceStepRow(Base):
+    __tablename__ = "maintenance_steps"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="maintenance_steps_pkey"),
+        UniqueConstraint("operation_id", "step_key", name="maintenance_steps_op_step_uq"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    operation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    step_key: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    request_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    receipt_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    error_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class ComponentRuntimeBindingRow(Base):
+    __tablename__ = "component_runtime_bindings"
+    __table_args__ = (PrimaryKeyConstraint("id", name="component_runtime_bindings_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    installation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    component_id: Mapped[str] = mapped_column(Text, nullable=False)
+    ownership: Mapped[str] = mapped_column(Text, nullable=False)
+    process_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    pid: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    container_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    image_digest: Mapped[str | None] = mapped_column(Text, nullable=True)
+    deployment_epoch: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    config_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    health: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'unknown'"))
+    capability_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    exit_receipt_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class BackupSnapshotRow(Base):
+    __tablename__ = "backup_snapshots"
+    __table_args__ = (PrimaryKeyConstraint("id", name="backup_snapshots_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    inventory_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cutoff_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ciphertext_manifest_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    storage_backend: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'unavailable'")
+    )
+    storage_uri: Mapped[str | None] = mapped_column(Text, nullable=True)
+    key_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    trust_root_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    parent_snapshot_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verified: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    partial: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class BackupFileRow(Base):
+    __tablename__ = "backup_files"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="backup_files_pkey"),
+        UniqueConstraint("snapshot_id", "relative_path", name="backup_files_snapshot_path_uq"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    snapshot_id: Mapped[str] = mapped_column(Text, nullable=False)
+    relative_path: Mapped[str] = mapped_column(Text, nullable=False)
+    sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class BackupPolicyRow(Base):
+    __tablename__ = "backup_policies"
+    __table_args__ = (PrimaryKeyConstraint("id", name="backup_policies_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    policy_version: Mapped[str] = mapped_column(Text, nullable=False)
+    daily_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    pre_upgrade_required: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    max_concurrent: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    timezone: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'UTC'"))
+    retain_verified_days: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("7")
+    )
+    retain_minimum_verified: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("1")
+    )
+    schedule_authorized: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    last_verified_snapshot_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_failure_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    body_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class RestoreCaseRow(Base):
+    __tablename__ = "restore_cases"
+    __table_args__ = (PrimaryKeyConstraint("id", name="restore_cases_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    plan_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    source_snapshot_id: Mapped[str] = mapped_column(Text, nullable=False)
+    target_state_dir: Mapped[str] = mapped_column(Text, nullable=False)
+    target_db_fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    gate_mode: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'blocked'"))
+    blockers_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class RestoreObservationRow(Base):
+    __tablename__ = "restore_observations"
+    __table_args__ = (PrimaryKeyConstraint("id", name="restore_observations_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    case_id: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    body_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class RecoveryQuarantineItemRow(Base):
+    __tablename__ = "recovery_quarantine_items"
+    __table_args__ = (PrimaryKeyConstraint("id", name="recovery_quarantine_items_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    installation_id: Mapped[str] = mapped_column(Text, nullable=False)
+    restore_epoch: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    source_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    source_id: Mapped[str] = mapped_column(Text, nullable=False)
+    disposition: Mapped[str] = mapped_column(Text, nullable=False)
+    send_deterministic: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    source_stopped_evidence: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mapped_operation_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class SecretRotationOperationRow(Base):
+    __tablename__ = "secret_rotation_operations"
+    __table_args__ = (PrimaryKeyConstraint("id", name="secret_rotation_operations_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    purpose: Mapped[str] = mapped_column(Text, nullable=False)
+    secret_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    key_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    old_revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    backup_decrypt_key_retained: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class RestoreDrillRow(Base):
+    __tablename__ = "restore_drills"
+    __table_args__ = (PrimaryKeyConstraint("id", name="restore_drills_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    source_snapshot_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_manifest_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
+    target_state_dir: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    backup_exit_zero_alone: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    checks_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    timing_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    objectives_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    dispatch_opened: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class QaCampaignRow(Base):
+    __tablename__ = "qa_campaigns"
+    __table_args__ = (PrimaryKeyConstraint("id", name="qa_campaigns_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    plan_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    candidate_id: Mapped[str] = mapped_column(Text, nullable=False)
+    scope_id: Mapped[str] = mapped_column(Text, nullable=False)
+    policy_version: Mapped[str] = mapped_column(Text, nullable=False)
+    execute: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    authorization_status: Mapped[str] = mapped_column(Text, nullable=False)
+    lane_policy_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'planned'"))
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class QaCaseRunRow(Base):
+    __tablename__ = "qa_case_runs"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="qa_case_runs_pkey"),
+        UniqueConstraint(
+            "campaign_id", "test_case_id", "attempt", name="qa_case_runs_campaign_case_attempt_uq"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    campaign_id: Mapped[str] = mapped_column(Text, nullable=False)
+    test_case_id: Mapped[str] = mapped_column(Text, nullable=False)
+    requirement_id: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    run_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    body_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class QaGateEvaluationRow(Base):
+    __tablename__ = "qa_gate_evaluations"
+    __table_args__ = (PrimaryKeyConstraint("id", name="qa_gate_evaluations_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    campaign_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    candidate_id: Mapped[str] = mapped_column(Text, nullable=False)
+    scope_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_set_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    decision: Mapped[str] = mapped_column(Text, nullable=False)
+    release_eligible: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    published: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    findings_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class ResourcePinRow(Base):
+    __tablename__ = "resource_pins"
+    __table_args__ = (PrimaryKeyConstraint("id", name="resource_pins_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    pin_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    pin_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    roots_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class CleanupPlanRow(Base):
+    __tablename__ = "cleanup_plans"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", name="cleanup_plans_pkey"),
+        UniqueConstraint("preview_hash", name="cleanup_plans_preview_hash_uq"),
+    )
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    preview_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    policy_version: Mapped[str] = mapped_column(Text, nullable=False)
+    scope: Mapped[str] = mapped_column(Text, nullable=False)
+    coverage: Mapped[str] = mapped_column(Text, nullable=False)
+    physical_delete_allowed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    items_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    candidate_state_mutated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class CleanupOperationRow(Base):
+    __tablename__ = "cleanup_operations"
+    __table_args__ = (PrimaryKeyConstraint("id", name="cleanup_operations_pkey"),)
+
+    id: Mapped[str] = mapped_column(Text, nullable=False)
+    preview_id: Mapped[str] = mapped_column(Text, nullable=False)
+    preview_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    deleted_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    protected_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    failed_json: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    bytes_deleted: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+APP_V15_DOCUMENT_TABLES = (
+    "document_bundles",
+    "document_operations",
+    "document_render_reports",
+)
+
+APP_V15_RETRIEVAL_TABLES = (
+    "retrieval_sources",
+    "retrieval_operations",
+    "retrieval_generations",
+    "retrieval_files",
+    "retrieval_chunks",
+    "retrieval_symbols",
+    "context_packs",
+    "context_summaries",
+    "context_dependencies",
+    "context_transfers",
+)
+
+APP_V15_TEMPLATE_TABLES = (
+    "collaboration_templates",
+    "collaboration_template_versions",
+    "template_previews",
+    "template_applications",
+    "template_audit_events",
+)
+
+APP_V16_MCP_TABLES = (
+    "mcp_servers",
+    "mcp_server_configs",
+    "mcp_catalog_snapshots",
+    "mcp_tool_bindings",
+    "platform_action_authorizations",
+    "mcp_operations",
+    "mcp_attempts",
+    "mcp_connection_leases",
+    "mcp_results",
+    "mcp_usage_records",
+    "mcp_audit_events",
+)
+
+APP_V17_BUILTIN_TABLES = (
+    "builtin_executor_profiles",
+    "builtin_sessions",
+    "builtin_steps",
+    "builtin_inbox",
+    "builtin_waits",
+    "builtin_session_leases",
+    "builtin_events",
+    "builtin_stop_reports",
 )
 
 APP_V14_TABLES = (
@@ -2773,6 +4680,21 @@ APP_V14_TABLES = (
     "recovery_observations",
     "recovery_decisions",
     "platform_admission",
+    "installations",
+    "maintenance_operations",
+    "maintenance_steps",
+    "component_runtime_bindings",
+    "backup_snapshots",
+    "backup_files",
+    "backup_policies",
+    "restore_cases",
+    "restore_observations",
+    "recovery_quarantine_items",
+    "secret_rotation_operations",
+    "restore_drills",
+    "qa_campaigns",
+    "qa_case_runs",
+    "qa_gate_evaluations",
     "event_replay_windows",
     "integration_selections",
     "integration_builds",

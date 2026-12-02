@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
+from agentforge.core.config import Settings
+
 Ownership = Literal["external", "managed"]
 ComponentState = Literal[
     "not_implemented",
@@ -96,28 +98,29 @@ class NotImplementedAdapter:
         return None
 
 
-def component_status_snapshot(mode: str) -> list[dict[str, str]]:
+def component_status_snapshot(
+    mode: str, *, settings: Settings | None = None, current_api: bool = False
+) -> list[dict[str, str]]:
+    from agentforge.runtime.health import probe_component_identity
+
     rows: list[dict[str, str]] = []
     for spec in COMPONENT_CATALOG:
-        if mode == "dev" and spec.id in {
-            "graph-driver",
-            "queue-worker",
-            "runner",
-            "adapter-host",
-        }:
-            state = "not_implemented"
-        elif spec.ownership == "external":
-            state = "external"
-        elif spec.id == "api":
-            state = "managed"
-        else:
-            state = "not_implemented"
+        probe = probe_component_identity(spec.id, mode=mode, settings=settings)
+        state = {"ready": "running", "not_ready": "stopped", "external": "external"}.get(
+            probe["health"], "unhealthy"
+        )
+        if spec.id == "api" and current_api:
+            state = "running"
+        if spec.id == "runner" and current_api:
+            state = "running"
+            probe["detail"] = "Synchronous Runner hosted by this API process"
         rows.append(
             {
                 "id": spec.id,
                 "ownership": spec.ownership,
                 "state": state,
                 "description": spec.description,
+                "detail": probe["detail"],
             }
         )
     return rows

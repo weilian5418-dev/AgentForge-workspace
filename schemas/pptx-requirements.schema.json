@@ -1,0 +1,50 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "maxSlides": {
+      "maximum": 200,
+      "minimum": 1,
+      "title": "Maxslides",
+      "type": "integer"
+    },
+    "minSlides": {
+      "maximum": 200,
+      "minimum": 1,
+      "title": "Minslides",
+      "type": "integer"
+    },
+    "permittedFeaturesProfile": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Permittedfeaturesprofile",
+      "type": "string"
+    },
+    "requireAllPageRender": {
+      "default": true,
+      "title": "Requireallpagerender",
+      "type": "boolean"
+    },
+    "requireNotes": {
+      "default": true,
+      "title": "Requirenotes",
+      "type": "boolean"
+    },
+    "requireTitles": {
+      "default": true,
+      "title": "Requiretitles",
+      "type": "boolean"
+    },
+    "requireVisualReview": {
+      "default": true,
+      "title": "Requirevisualreview",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "minSlides",
+    "maxSlides",
+    "permittedFeaturesProfile"
+  ],
+  "title": "PptxRequirements",
+  "type": "object"
+}

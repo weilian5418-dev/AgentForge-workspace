@@ -1,0 +1,290 @@
+{
+  "$defs": {
+    "EnvironmentRequirement": {
+      "additionalProperties": false,
+      "properties": {
+        "businessEvents": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Businessevents"
+        },
+        "cpuCores": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpucores"
+        },
+        "historicalRuns": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Historicalruns"
+        },
+        "memoryGb": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Memorygb"
+        },
+        "roleInstancesMax": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Roleinstancesmax"
+        },
+        "storageClass": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Storageclass"
+        },
+        "validationContainersMax": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Validationcontainersmax"
+        }
+      },
+      "title": "EnvironmentRequirement",
+      "type": "object"
+    },
+    "GoalThresholds": {
+      "additionalProperties": false,
+      "properties": {
+        "commitToSseEmitP95Seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Committosseemitp95Seconds"
+        },
+        "diskFreeAlertRatio": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diskfreealertratio"
+        },
+        "oldestQueueAlertSeconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Oldestqueuealertseconds"
+        },
+        "outboxDelayAlertSeconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outboxdelayalertseconds"
+        },
+        "recoverableCrashDetectionSeconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recoverablecrashdetectionseconds"
+        },
+        "shortApiP95Seconds": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shortapip95Seconds"
+        }
+      },
+      "title": "GoalThresholds",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Versioned measurement goals. draft ≠ confirmed SLA.",
+  "properties": {
+    "approvalStatus": {
+      "default": "draft",
+      "enum": [
+        "draft",
+        "confirmed",
+        "superseded",
+        "rejected"
+      ],
+      "title": "Approvalstatus",
+      "type": "string"
+    },
+    "commitTimestampCapability": {
+      "default": "unverified",
+      "enum": [
+        "verified",
+        "unverified",
+        "proxy"
+      ],
+      "title": "Committimestampcapability",
+      "type": "string"
+    },
+    "confirmedAt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confirmedat"
+    },
+    "confirmedBy": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confirmedby"
+    },
+    "environmentRequirement": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EnvironmentRequirement"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "goalSetVersion": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Goalsetversion",
+      "type": "string"
+    },
+    "referenceOnly": {
+      "default": true,
+      "title": "Referenceonly",
+      "type": "boolean"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "thresholds": {
+      "$ref": "#/$defs/GoalThresholds"
+    }
+  },
+  "required": [
+    "goalSetVersion",
+    "thresholds"
+  ],
+  "title": "GoalSet",
+  "type": "object"
+}

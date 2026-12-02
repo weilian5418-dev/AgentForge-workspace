@@ -1,0 +1,10 @@
+schemaVersion: "1"
+name: "Legacy v1 brief"
+parameters: {}
+routingMode: auto
+executionProfile: container
+failurePolicy: dependency-aware
+maxRepairRounds: 2
+workPackages:
+  - id: fix
+    objective: "legacy unstructured package"

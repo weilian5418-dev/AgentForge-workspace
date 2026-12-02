@@ -85,9 +85,13 @@ NativeSessionBindingStatus = Literal[
 ]
 
 
+ProductKind = Literal["external", "platform_builtin"]
+
+
 class AgentProduct(ContractModel):
     product_id: OpaqueId
     name: ShortText
+    product_kind: ProductKind = "external"
 
 
 class AgentInstallation(ContractModel):
@@ -121,6 +125,9 @@ class CapabilityCheck(ContractModel):
 
 class AgentProfile(ContractModel):
     profile_id: OpaqueId
+    # Short aliases retained for lightweight UI consumers.
+    id: OpaqueId | None = None
+    name: ShortText | None = None
     installation_id: OpaqueId
     adapter_id: OpaqueId
     adapter_version: ShortText
@@ -133,6 +140,27 @@ class AgentProfile(ContractModel):
         default=None,
         description="Secure reference only; never a copied native long-lived secret.",
     )
+    environment_id: OpaqueId | None = None
+    concurrency: ShortText | None = None
+    timeout: ShortText | None = None
+
+
+class AgentProfileSummary(ContractModel):
+    profile_id: OpaqueId
+    installation_id: OpaqueId
+    adapter_id: OpaqueId
+    adapter_version: ShortText
+    config_version: ShortText
+    auth_status: AuthStatus
+    access_level: AccessLevel
+    last_validation_id: OpaqueId | None = None
+    created_at: UtcDateTime
+
+
+class AgentProfileListResponse(ContractModel):
+    items: list[AgentProfileSummary] = Field(default_factory=list, max_length=100)
+    next_cursor: ShortText | None = None
+    limit: int = Field(ge=1, le=100, strict=True)
 
 
 class RoleSpec(ContractModel):
@@ -421,6 +449,14 @@ class ManualInstallationRegisterRequest(ApiInputModel):
 class ProfileCreateRequest(ApiInputModel):
     installation_id: OpaqueId
     adapter_id: OpaqueId
+
+
+class ProfileUpdateRequest(ApiInputModel):
+    """Safe UI fields only — does not change adapter/installation binding."""
+
+    label: ShortText | None = None
+    concurrency: ShortText | None = None
+    timeout: ShortText | None = None
 
 
 class ProfileValidateResponse(ContractModel):

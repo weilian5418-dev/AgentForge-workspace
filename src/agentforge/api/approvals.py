@@ -72,10 +72,11 @@ def get_approvals(
     request: Request,
     settings: Annotated[Settings, Depends(_settings)],
     status: Annotated[str | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> ApprovalListResponse:
     engine = _engine(request, settings)
     with unit_of_work_connection(engine) as uow:
-        items = list_approvals(uow.session, status=status)
+        items = list_approvals(uow.session, status=status, limit=limit)
     return ApprovalListResponse(items=items)
 
 
@@ -124,7 +125,7 @@ def post_decision(
             summary = decide(
                 uow.session,
                 approval_id=approval_id,
-                decision=body.decision,
+                decision="approve" if body.decision in {"approve", "allow_once"} else "reject",
                 action_digest=body.action_digest,
                 note=body.note,
                 forward=body.forward,

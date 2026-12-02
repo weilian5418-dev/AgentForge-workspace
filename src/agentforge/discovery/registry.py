@@ -34,17 +34,38 @@ class DiscoveryRegistryError(Exception):
         self.message = message
 
 
-def ensure_product(session: Session, *, product_id: str, name: str | None = None) -> AgentProduct:
+def ensure_product(
+    session: Session,
+    *,
+    product_id: str,
+    name: str | None = None,
+    product_kind: str | None = None,
+) -> AgentProduct:
+    from agentforge.builtin.profiles import BUILTIN_PRODUCT_ID, BUILTIN_PRODUCT_KIND
+
+    kind = product_kind
+    if kind is None and product_id == BUILTIN_PRODUCT_ID:
+        kind = BUILTIN_PRODUCT_KIND
+    if kind is None:
+        kind = "external"
     row = session.get(AgentProductRow, product_id)
     if row is None:
         row = AgentProductRow(
             id=product_id,
             name=name or product_id,
+            product_kind=kind,
             created_at=datetime.now(UTC),
         )
         session.add(row)
         session.flush()
-    return AgentProduct(product_id=row.id, name=row.name)
+    elif product_id == BUILTIN_PRODUCT_ID and getattr(row, "product_kind", "external") != kind:
+        row.product_kind = kind
+        session.flush()
+    return AgentProduct(
+        product_id=row.id,
+        name=row.name,
+        product_kind=getattr(row, "product_kind", "external"),
+    )
 
 
 def register_installation(
@@ -109,8 +130,16 @@ def create_profile(
 
     matrix = adapter.validate_capabilities(profile_id="pending")
     access = matrix.access_level()
-    # Honest: discovery ≠ schedulable. Keep auth unknown unless evidenced.
+    # Honest: discovery ≠ schedulable. Auth only when adapter evidences it (no secret copy).
     auth_status = "unknown"
+    auth_evidence: list[str] = []
+    probe = getattr(adapter, "probe_authentication", None)
+    if callable(probe):
+        auth_result = probe(installation_ref=installation.location_ref)
+        status = str((auth_result or {}).get("status") or "unknown")
+        if status in {"authenticated", "unauthenticated", "unknown", "expired"}:
+            auth_status = status
+        auth_evidence = [str(x) for x in ((auth_result or {}).get("evidenceRefs") or [])]
     config_payload = {
         "adapterId": adapter.adapter_id,
         "adapterVersion": adapter.adapter_version,
@@ -157,7 +186,12 @@ def create_profile(
         checked_at=datetime.now(UTC),
         valid_until=None,
         results=[r.model_dump(mode="json") for r in results],
-        evidence_refs=[*matrix.evidence_refs, f"config:{profile.config_hash}"],
+        evidence_refs=[
+            *matrix.evidence_refs,
+            *auth_evidence,
+            f"config:{profile.config_hash}",
+            f"auth:{auth_status}",
+        ],
         created_at=datetime.now(UTC),
     )
     session.add(check)

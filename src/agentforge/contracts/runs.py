@@ -73,6 +73,8 @@ class RunSummary(ContractModel):
     project_id: OpaqueId
     goal: ShortText
     status: RunStatus
+    status_label: str | None = None
+    harnesses: list[str] = Field(default_factory=list, max_length=16)
     status_version: ResourceRevision
     plan_version: PlanVersion | None = None
     created_at: UtcDateTime
@@ -82,6 +84,7 @@ class RunSummary(ContractModel):
 class RunListResponse(ContractModel):
     items: list[RunSummary] = Field(default_factory=list, max_length=100)
     page: PageInfo
+    next_cursor: ShortText | None = None
 
 
 class RunSnapshotResponse(ContractModel):

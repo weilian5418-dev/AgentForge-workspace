@@ -221,3 +221,20 @@ def _result(
         "unknownOperations": list(unknown_ops or []),
         "message": message,
     }
+
+
+def collect_full_drain_report(
+    session: Session, *, settings: Settings | None = None
+) -> dict[str, Any]:
+    """Delegate to the D19 provider registry."""
+    from agentforge.runtime.drain_providers import collect_full_drain_report as _full
+
+    return _full(session, settings=settings)
+
+
+def verify_no_mutating_writers(
+    session: Session, *, settings: Settings | None = None
+) -> dict[str, Any]:
+    from agentforge.runtime.drain_providers import verify_no_mutating_writers as _verify
+
+    return _verify(session, settings=settings)

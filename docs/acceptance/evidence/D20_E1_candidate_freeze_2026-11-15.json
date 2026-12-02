@@ -1,0 +1,54 @@
+{
+  "kind": "d20_e1_candidate_freeze",
+  "source": "engineering_record",
+  "schemaVersion": "1.16",
+  "expectedAlembicRevision": "20261115_0030",
+  "candidate": {
+    "candidateId": "cand_2a502a075c5d46b7ab0635b1a7f756a7",
+    "fingerprintHash": "662802ad6a5d8aed341496c7e22f0d95bb31ad7fe31d41675dbf489fd87f41c6",
+    "sourceCommit": "6d7134210cd79896535a5498ac762bd21b0db2b9",
+    "sourceDirty": true,
+    "sourceArchiveHash": "188a4e35094ecd589d0eb143653a8e1f0f6ba47bfbd560f3da9f628a23e56bb9",
+    "wheelSha256": null,
+    "lockfileHash": "216bff751d77f3b789f16cb4dd3e2ad16a39f961835d74b467c4c9661611304f",
+    "schemaSetHash": "d85c82dc3f7f4fb4b9177cf0094aa7ed9f61e231426cf85700feddfd08af9d2e",
+    "compatibility": {
+      "packageVersion": "0.1.0",
+      "buildId": null,
+      "pythonVersion": "3.13.12",
+      "platform": "Windows-AMD64",
+      "configSchemaVersion": "1",
+      "appAlembicRevision": "20261115_0030",
+      "queueSchemaVersion": null,
+      "graphCheckpointerVersion": null,
+      "serdeVersion": "1",
+      "indexSchemaVersion": null,
+      "templateFormatVersion": null,
+      "toolProtocolVersion": null,
+      "builtinEngineVersion": null,
+      "ticketProtocolVersion": null,
+      "deploymentEpoch": 1,
+      "adapterEvidenceVersions": {},
+      "schemaVersion": "1"
+    },
+    "scopeHash": "89839cefabdac1ac5b93720843774ab87631bb37140a4e721263a2aee9b0cc40",
+    "policyVersion": "gate-policy-v1",
+    "productEvidence": {},
+    "suiteHash": null,
+    "frozenAt": "2026-11-15T05:43:47.697117Z",
+    "schemaVersion": "1"
+  },
+  "scope": {
+    "scopeId": "scope_6923d2ded51c4eb2b7f7ebe6dd013d8f",
+    "scopeHash": "89839cefabdac1ac5b93720843774ab87631bb37140a4e721263a2aee9b0cc40",
+    "baselineHash": "a7fad5c8930991c5ca7ef00a58cb26eb625532f29cc64dbd22f4cc484e99a805",
+    "disabledOptional": [
+      "BE-13"
+    ],
+    "requirementCount": 50
+  },
+  "notes": [
+    "working tree dirty — sourceArchiveHash covers tracked+D13-D20 engineering paths snapshot used for this freeze",
+    "not a release approval; releaseEligible remains false until verified evidence set closes gaps"
+  ]
+}

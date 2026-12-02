@@ -17,6 +17,8 @@ __all__ = [
     "ReadinessResponse",
     "ShutdownRequest",
     "ShutdownResponse",
+    "UiHandoffBridgeStatus",
+    "UiHandoffClaimResponse",
 ]
 
 
@@ -47,6 +49,12 @@ class CapabilityResponse(ContractModel):
     docker: DependencyStatus
     database: DependencyStatus
     agent_execution: Literal[False] = False
+    # Arbitrary host shell via terminal API — default disabled; not a sandbox.
+    host_terminal_commands: Literal["disabled", "loopback_noninteractive"] = "disabled"
+    # No PTY / WebSocket session surface in this release.
+    pty_interactive: Literal[False] = False
+    # Structured checks/writes go through Runner profiles + tickets.
+    structured_runner: Literal[True] = True
     components: list[dict[str, Any]] = Field(default_factory=list)
 
 
@@ -80,3 +88,22 @@ class ShutdownResponse(ContractModel):
     pending_agent_instances: list[dict[str, Any]] = Field(default_factory=list)
     unconfirmed_side_effects: list[dict[str, Any]] = Field(default_factory=list)
     message: str | None = None
+
+
+class UiHandoffBridgeStatus(ContractModel):
+    """Status of the loopback-only browser handoff bridge.
+
+    This response is intentionally small: the bridge only reports whether the
+    local same-user handoff is available.  It never exposes the token itself.
+    """
+
+    available: bool = Field(strict=True)
+    loopback_only: bool = Field(strict=True)
+    note: str | None = None
+
+
+class UiHandoffClaimResponse(ContractModel):
+    """One-time browser handoff result containing the local API token."""
+
+    api_token: str
+    credential_source: Literal["environment", "local-file"]

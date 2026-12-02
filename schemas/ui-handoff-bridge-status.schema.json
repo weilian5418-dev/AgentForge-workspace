@@ -1,0 +1,32 @@
+{
+  "additionalProperties": false,
+  "description": "Status of the loopback-only browser handoff bridge.\n\nThis response is intentionally small: the bridge only reports whether the\nlocal same-user handoff is available.  It never exposes the token itself.",
+  "properties": {
+    "available": {
+      "title": "Available",
+      "type": "boolean"
+    },
+    "loopbackOnly": {
+      "title": "Loopbackonly",
+      "type": "boolean"
+    },
+    "note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    }
+  },
+  "required": [
+    "available",
+    "loopbackOnly"
+  ],
+  "title": "UiHandoffBridgeStatus",
+  "type": "object"
+}

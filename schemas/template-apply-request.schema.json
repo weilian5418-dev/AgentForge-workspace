@@ -1,0 +1,34 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "expectedPlanVersion": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expectedplanversion"
+    },
+    "expectedPreviewHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Expectedpreviewhash",
+      "type": "string"
+    },
+    "expectedStatusVersion": {
+      "minimum": 0,
+      "title": "Expectedstatusversion",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "expectedPreviewHash",
+    "expectedStatusVersion"
+  ],
+  "title": "TemplateApplyRequest",
+  "type": "object"
+}

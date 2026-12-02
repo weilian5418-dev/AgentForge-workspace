@@ -57,7 +57,10 @@ class DirectoryGrant(ContractModel):
 
 
 class DirectoryGrantCreateRequest(ApiInputModel):
-    """Local CLI only — never accept arbitrary host paths via public project create."""
+    """Trusted local issuance only (CLI or loopback bridge with explicit confirm).
+
+    Never accept arbitrary host paths via public project create without confirmation.
+    """
 
     root_path: ShortText
     environment_id: OpaqueId | None = None

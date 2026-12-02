@@ -1,0 +1,65 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "expectedPlanVersion": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expectedplanversion"
+    },
+    "expectedStatusVersion": {
+      "minimum": 0,
+      "title": "Expectedstatusversion",
+      "type": "integer"
+    },
+    "inputBindings": {
+      "additionalProperties": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "maxProperties": 64,
+      "title": "Inputbindings",
+      "type": "object"
+    },
+    "parameters": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      },
+      "maxProperties": 64,
+      "title": "Parameters",
+      "type": "object"
+    },
+    "templateVersionId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Templateversionid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "templateVersionId",
+    "expectedStatusVersion"
+  ],
+  "title": "TemplatePreviewRequest",
+  "type": "object"
+}

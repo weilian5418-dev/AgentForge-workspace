@@ -1,0 +1,192 @@
+{
+  "additionalProperties": false,
+  "description": "Multi-schema version vector — app revision alone is never enough.",
+  "properties": {
+    "adapterEvidenceVersions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Adapterevidenceversions",
+      "type": "object"
+    },
+    "appAlembicRevision": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Appalembicrevision",
+      "type": "string"
+    },
+    "buildId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Buildid"
+    },
+    "builtinEngineVersion": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Builtinengineversion"
+    },
+    "configSchemaVersion": {
+      "default": "1",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Configschemaversion",
+      "type": "string"
+    },
+    "deploymentEpoch": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Deploymentepoch",
+      "type": "integer"
+    },
+    "graphCheckpointerVersion": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Graphcheckpointerversion"
+    },
+    "indexSchemaVersion": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Indexschemaversion"
+    },
+    "packageVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Packageversion",
+      "type": "string"
+    },
+    "platform": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Platform",
+      "type": "string"
+    },
+    "pythonVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Pythonversion",
+      "type": "string"
+    },
+    "queueSchemaVersion": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Queueschemaversion"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "serdeVersion": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Serdeversion"
+    },
+    "templateFormatVersion": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Templateformatversion"
+    },
+    "ticketProtocolVersion": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ticketprotocolversion"
+    },
+    "toolProtocolVersion": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Toolprotocolversion"
+    }
+  },
+  "required": [
+    "packageVersion",
+    "pythonVersion",
+    "platform",
+    "appAlembicRevision"
+  ],
+  "title": "CompatibilityVector",
+  "type": "object"
+}

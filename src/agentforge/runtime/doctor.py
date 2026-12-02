@@ -146,7 +146,11 @@ def _execute_named_check(kind: str, payload: dict[str, Any]) -> CheckOutcome:
         return (
             "fail",
             f"{result.status}: {result.message}",
-            "Verify PostgreSQL, revision, and role permissions (no auto-migrate)",
+            (
+                "Verify PostgreSQL, revision, and role permissions. "
+                "If revision lags source head, use backup + authorized maintenance — "
+                "no stamp / no API auto-migrate. See docs/acceptance/D20_发布准入报告_2026-11-15.md"
+            ),
         )
     return "fail", f"unknown check {kind}", ""
 
@@ -238,6 +242,21 @@ def run_doctor(
             "",
         )
 
+    def supervisor_worker_check() -> CheckOutcome:
+        if settings.execution_supervisor_single_worker:
+            return (
+                "pass",
+                "execution_supervisor_single_worker=true "
+                "(sticky control worker required for adapter stop/inspect)",
+                "",
+            )
+        return (
+            "warn",
+            "execution_supervisor_single_worker=false; "
+            "cross-worker stop/inspect of live executions is unsupported",
+            "Keep one sticky control worker or restore AGENTFORGE_EXECUTION_SUPERVISOR_SINGLE_WORKER=true",
+        )
+
     def credentials_check() -> CheckOutcome:
         try:
             read_token(settings)
@@ -294,6 +313,7 @@ def run_doctor(
     checks = [
         _run_check_inline("python", True, python_check),
         _run_check_inline("config", True, config_check),
+        _run_check_inline("execution_supervisor", False, supervisor_worker_check),
         _run_check_inline("credentials", True, credentials_check),
         _run_check_inline("state_dir", True, dirs_check),
         _run_check_inline("git", False, git_check),
@@ -309,13 +329,13 @@ def run_doctor(
     if level == "local":
 
         def components_check() -> CheckOutcome:
-            rows = component_status_snapshot(settings.run_mode)
-            missing = [r["id"] for r in rows if r["state"] == "not_implemented"]
+            rows = component_status_snapshot(settings.run_mode, settings=settings)
+            missing = [r["id"] for r in rows if r["state"] not in {"running", "external"}]
             if settings.run_mode == "local" and missing:
                 return (
                     "warn",
-                    f"local mode components not implemented: {', '.join(missing)}",
-                    "Wait for BE-14/20/21; do not pretend the stack is ready",
+                    f"local mode components not verified running: {', '.join(missing)}",
+                    "Inspect agentforge components status and start the required workers",
                 )
             return "pass", "component catalog inspected", ""
 

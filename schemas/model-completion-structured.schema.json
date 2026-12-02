@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "NormalizedToolCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "additionalProperties": true,
+          "title": "Arguments",
+          "type": "object"
+        },
+        "id": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "NormalizedToolCall",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "finishReason": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Finishreason"
+    },
+    "providerRequestId": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Providerrequestid"
+    },
+    "structuredResultVersion": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Structuredresultversion",
+      "type": "integer"
+    },
+    "text": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Text",
+      "type": "string"
+    },
+    "toolCalls": {
+      "items": {
+        "$ref": "#/$defs/NormalizedToolCall"
+      },
+      "maxItems": 16,
+      "title": "Toolcalls",
+      "type": "array"
+    }
+  },
+  "title": "ModelCompletionStructured",
+  "type": "object"
+}

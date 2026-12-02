@@ -201,6 +201,75 @@ def test_auto_uses_rules_when_no_provider() -> None:
     assert proposal.source == "rules"
 
 
+def test_rules_single_writer_default() -> None:
+    run = _run(goal="fix a typo", mode="auto")
+    ctx = PlanningContext(
+        context_id="pctx_1",
+        project_id="prj_1",
+        run_id=run.id,
+        baseline_id="bl_1",
+        input_ids=[],
+        read_scopes=[],
+        summary="t",
+        content_hash="a" * 64,
+        created_at=datetime.now(UTC),
+    )
+    draft = build_rules_draft(run=run, context=ctx)
+    assert draft.routing.mode == "single"
+    assert draft.routing.rule_version == "rules-v2"
+    assert [r.role_id for r in draft.roles] == ["role_writer"]
+    assert [wp.id for wp in draft.work_packages] == ["wp_deliver"]
+
+
+def test_rules_dual_scopes_from_goal_paths() -> None:
+    run = _run(
+        goal="Implement alpha/ and beta/ independently with Claude and DeepSeek",
+        mode="auto",
+    )
+    ctx = PlanningContext(
+        context_id="pctx_1",
+        project_id="prj_1",
+        run_id=run.id,
+        baseline_id="bl_1",
+        input_ids=[],
+        read_scopes=[],
+        summary="t",
+        content_hash="a" * 64,
+        created_at=datetime.now(UTC),
+    )
+    draft = build_rules_draft(run=run, context=ctx)
+    assert draft.routing.mode == "team"
+    assert draft.routing.rule_version == "rules-v2"
+    assert {r.role_id for r in draft.roles} == {"role_writer_a", "role_writer_b"}
+    by_role = {r.role_id: r for r in draft.roles}
+    assert by_role["role_writer_a"].write_scopes == ["alpha/"]
+    assert by_role["role_writer_b"].write_scopes == ["beta/"]
+    assert {wp.id for wp in draft.work_packages} == {"wp_deliver_a", "wp_deliver_b"}
+    assert all("write_files" in r.required_capabilities for r in draft.roles)
+    paths = {d.relative_path for wp in draft.work_packages for d in wp.deliverables}
+    assert paths == {"alpha/add.py", "beta/mul.py"}
+    assert draft.integration_policy is not None
+
+
+def test_rules_team_mode_without_path_split() -> None:
+    run = _run(goal="ship notes with parallel writers", mode="team")
+    ctx = PlanningContext(
+        context_id="pctx_1",
+        project_id="prj_1",
+        run_id=run.id,
+        baseline_id="bl_1",
+        input_ids=[],
+        read_scopes=[],
+        summary="t",
+        content_hash="a" * 64,
+        created_at=datetime.now(UTC),
+    )
+    draft = build_rules_draft(run=run, context=ctx)
+    assert draft.routing.mode == "team"
+    assert {r.role_id for r in draft.roles} == {"role_writer_a", "role_writer_b"}
+    assert len(draft.work_packages) == 2
+
+
 def test_model_source_blocks_without_provider() -> None:
     run = _run(planning_provider_profile_id=None)
     ctx = PlanningContext(
@@ -240,3 +309,28 @@ def test_model_source_requires_real_manifest() -> None:
             model_invoke=lambda **_k: build_rules_draft(run=run, context=ctx)
         ).generate(run=run, context=ctx, source="model")
     assert exc.value.code == "context_manifest_required"
+
+
+def test_auto_rules_fallback_preserves_idempotency_via_model_copy() -> None:
+    """ApiInputModel rejects snake_case kwargs; auto→rules must use model_copy."""
+    from pydantic import ValidationError
+
+    from agentforge.contracts.plans import PlanProposalRequest
+
+    request = PlanProposalRequest.model_validate(
+        {"source": "auto", "idempotencyKey": "propose_test_key"}
+    )
+    with pytest.raises(ValidationError):
+        PlanProposalRequest(
+            source="rules",
+            note="Auto selected rules: no planning provider configured",
+            idempotency_key=request.idempotency_key,
+        )
+    fallback = request.model_copy(
+        update={
+            "source": "rules",
+            "note": "Auto selected rules: no planning provider configured",
+        }
+    )
+    assert fallback.source == "rules"
+    assert fallback.idempotency_key == "propose_test_key"

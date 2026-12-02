@@ -1,0 +1,308 @@
+{
+  "$defs": {
+    "CoverageSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "evidenceStatus": {
+          "default": "not_verified",
+          "enum": [
+            "verified",
+            "not_verified",
+            "not_run",
+            "unavailable",
+            "legacy_incomplete"
+          ],
+          "title": "Evidencestatus",
+          "type": "string"
+        },
+        "matchedFiles": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Matchedfiles",
+          "type": "integer"
+        },
+        "quality": {
+          "enum": [
+            "complete",
+            "partial",
+            "text_only",
+            "excluded",
+            "unavailable"
+          ],
+          "title": "Quality",
+          "type": "string"
+        },
+        "reasonCode": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasoncode"
+        },
+        "scannedFiles": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Scannedfiles",
+          "type": "integer"
+        },
+        "statusSemantics": {
+          "default": "current",
+          "enum": [
+            "current",
+            "legacy"
+          ],
+          "title": "Statussemantics",
+          "type": "string"
+        },
+        "truncated": {
+          "default": false,
+          "title": "Truncated",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "quality"
+      ],
+      "title": "CoverageSummary",
+      "type": "object"
+    },
+    "SearchHit": {
+      "additionalProperties": false,
+      "properties": {
+        "contentHash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Contenthash",
+          "type": "string"
+        },
+        "fileId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Fileid",
+          "type": "string"
+        },
+        "preview": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preview"
+        },
+        "previewHash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previewhash"
+        },
+        "range": {
+          "$ref": "#/$defs/SliceRange"
+        },
+        "relativePath": {
+          "title": "Relativepath",
+          "type": "string"
+        },
+        "scoreExplanation": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scoreexplanation"
+        },
+        "sliceRef": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Sliceref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sliceRef",
+        "fileId",
+        "relativePath",
+        "contentHash",
+        "range"
+      ],
+      "title": "SearchHit",
+      "type": "object"
+    },
+    "SliceRange": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "endLine": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endline"
+        },
+        "pageIndex": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pageindex"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "startLine": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Startline"
+        },
+        "symbolKey": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Symbolkey"
+        },
+        "unit": {
+          "enum": [
+            "byte",
+            "line",
+            "page",
+            "symbol"
+          ],
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "unit",
+        "start",
+        "end"
+      ],
+      "title": "SliceRange",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "authorizedHitCount": {
+      "minimum": 0,
+      "title": "Authorizedhitcount",
+      "type": "integer"
+    },
+    "coverage": {
+      "$ref": "#/$defs/CoverageSummary"
+    },
+    "generationId": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Generationid"
+    },
+    "hits": {
+      "items": {
+        "$ref": "#/$defs/SearchHit"
+      },
+      "maxItems": 50,
+      "title": "Hits",
+      "type": "array"
+    },
+    "mode": {
+      "enum": [
+        "path",
+        "literal",
+        "symbol"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "queryProfileVersion": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Queryprofileversion",
+      "type": "string"
+    },
+    "sourceSnapshotId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sourcesnapshotid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sourceSnapshotId",
+    "queryProfileVersion",
+    "mode",
+    "coverage",
+    "authorizedHitCount"
+  ],
+  "title": "SearchResult",
+  "type": "object"
+}

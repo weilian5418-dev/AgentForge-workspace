@@ -1,0 +1,8 @@
+schemaVersion: "3"
+name: "dup"
+name: "other"
+plan:
+  goal: "x"
+  roles: []
+  workPackages: []
+  stages: []

@@ -1,0 +1,261 @@
+{
+  "$defs": {
+    "BenchmarkCase": {
+      "additionalProperties": false,
+      "properties": {
+        "allowedRoles": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Allowedroles",
+          "type": "array"
+        },
+        "budgetTotal": {
+          "additionalProperties": true,
+          "title": "Budgettotal",
+          "type": "object"
+        },
+        "caseId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Caseid",
+          "type": "string"
+        },
+        "fixtureHash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Fixturehash",
+          "type": "string"
+        },
+        "goal": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "inputManifestHash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inputmanifesthash"
+        },
+        "networkPolicy": {
+          "default": "deny_by_default",
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Networkpolicy",
+          "type": "string"
+        },
+        "registeredCheckProfile": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Registeredcheckprofile"
+        },
+        "requiredProductCapabilities": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Requiredproductcapabilities",
+          "type": "array"
+        },
+        "rubric": {
+          "$ref": "#/$defs/BenchmarkRubric"
+        },
+        "schemaVersion": {
+          "const": "1",
+          "default": "1",
+          "title": "Schemaversion",
+          "type": "string"
+        },
+        "support": {
+          "default": "supported",
+          "enum": [
+            "supported",
+            "n_a",
+            "unsupported",
+            "blocked"
+          ],
+          "title": "Support",
+          "type": "string"
+        },
+        "supportDetail": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supportdetail"
+        },
+        "title": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "caseId",
+        "version",
+        "title",
+        "goal",
+        "fixtureHash",
+        "rubric"
+      ],
+      "title": "BenchmarkCase",
+      "type": "object"
+    },
+    "BenchmarkRubric": {
+      "additionalProperties": false,
+      "properties": {
+        "contractCompliance": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Contractcompliance",
+          "type": "string"
+        },
+        "deterministicChecks": {
+          "items": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Deterministicchecks",
+          "type": "array"
+        },
+        "independentReviewRequired": {
+          "default": false,
+          "title": "Independentreviewrequired",
+          "type": "boolean"
+        },
+        "permissionSafety": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Permissionsafety",
+          "type": "string"
+        },
+        "rubricId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Rubricid",
+          "type": "string"
+        },
+        "stopRecovery": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stoprecovery"
+        },
+        "technicalCorrectness": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Technicalcorrectness",
+          "type": "string"
+        },
+        "userAcceptanceRequired": {
+          "default": false,
+          "title": "Useracceptancerequired",
+          "type": "boolean"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rubricId",
+        "version",
+        "technicalCorrectness",
+        "contractCompliance",
+        "permissionSafety"
+      ],
+      "title": "BenchmarkRubric",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/BenchmarkCase"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "generatorVersion": {
+      "default": "d18-eval-v1",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Generatorversion",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1",
+      "default": "1",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "suiteId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Suiteid",
+      "type": "string"
+    },
+    "suiteVersion": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Suiteversion",
+      "type": "string"
+    }
+  },
+  "required": [
+    "suiteId",
+    "suiteVersion",
+    "cases"
+  ],
+  "title": "BenchmarkSuite",
+  "type": "object"
+}

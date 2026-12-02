@@ -1,0 +1,88 @@
+{
+  "additionalProperties": false,
+  "description": "Actual measured windows — never fill 0 when unmeasured.",
+  "properties": {
+    "approvalStatus": {
+      "default": "draft",
+      "enum": [
+        "draft",
+        "approved"
+      ],
+      "title": "Approvalstatus",
+      "type": "string"
+    },
+    "measured": {
+      "default": false,
+      "title": "Measured",
+      "type": "boolean"
+    },
+    "referenceOnly": {
+      "default": true,
+      "title": "Referenceonly",
+      "type": "boolean"
+    },
+    "rpoSeconds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rposeconds"
+    },
+    "rtoControlReadySeconds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rtocontrolreadyseconds"
+    },
+    "rtoDataReadableSeconds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rtodatareadableseconds"
+    },
+    "rtoDispatchSeconds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rtodispatchseconds"
+    },
+    "unknownReasons": {
+      "items": {
+        "maxLength": 512,
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Unknownreasons",
+      "type": "array"
+    }
+  },
+  "title": "RecoveryObjectives",
+  "type": "object"
+}

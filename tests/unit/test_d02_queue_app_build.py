@@ -18,3 +18,6 @@ def test_build_queue_app_registers_tasks() -> None:
     with patch("agentforge.queue.app.SyncPsycopgConnector"):
         app = build_queue_app(settings)  # type: ignore[arg-type]
     assert "agentforge.execute_model_operation" in app.tasks
+    with patch("agentforge.queue.app.PsycopgConnector"):
+        worker_app = build_queue_app(settings, async_worker=True)  # type: ignore[arg-type]
+    assert "agentforge.collaboration_operation" in worker_app.tasks

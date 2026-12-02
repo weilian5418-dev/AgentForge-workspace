@@ -45,8 +45,8 @@ def _now(session: Session | None = None) -> datetime:
     return datetime.now(UTC)
 
 
-def read_admission(settings: Settings) -> Admission:
-    """Read local control file mirror (fail-closed on corrupt content)."""
+def read_admission_ignoring_gate(settings: Settings) -> Admission:
+    """Raw control-file mirror only — used after maintenance gate already checked."""
     path = settings.control_path
     if not path.exists():
         return "open"
@@ -64,6 +64,22 @@ def read_admission(settings: Settings) -> Admission:
     if value == "open":
         return "open"
     return "blocked"
+
+
+def read_admission(settings: Settings) -> Admission:
+    """Read admission with D19 maintenance/restore fail-closed overlay.
+
+    Missing control file is **not** open when a restore marker exists or the
+    persistent maintenance gate is blocked/maintenance/restore/drain.
+    """
+    from agentforge.operations.gates import effective_gate_mode
+
+    mode = effective_gate_mode(settings)
+    if mode in {"blocked", "maintenance", "restore"}:
+        return "blocked"
+    if mode == "drain":
+        return "drain"
+    return read_admission_ignoring_gate(settings)
 
 
 def write_admission(settings: Settings, admission: Admission) -> dict[str, Any]:
@@ -84,11 +100,27 @@ def admits_new_work(admission: Admission) -> bool:
 
 
 def read_admission_db(
-    session: Session, *, environment_id: str = DEFAULT_ENVIRONMENT_ID
+    session: Session,
+    *,
+    environment_id: str = DEFAULT_ENVIRONMENT_ID,
+    settings: Settings | None = None,
 ) -> Admission:
-    """Authoritative admission for workers sharing the database."""
+    """Authoritative admission for workers sharing the database.
+
+    When settings are provided, a restore/maintenance gate still fail-closes
+    even if the DB row is missing (missing row must not imply open during restore).
+    """
+    if settings is not None:
+        from agentforge.operations.gates import effective_gate_mode
+
+        mode = effective_gate_mode(settings)
+        if mode in {"blocked", "maintenance", "restore"}:
+            return "blocked"
+        if mode == "drain":
+            return "drain"
     row = session.get(PlatformAdmissionRow, environment_id)
     if row is None:
+        # Missing DB row: open only when no maintenance overlay (checked above).
         return "open"
     return _DB_TO_FILE.get(row.mode, "blocked")
 
@@ -137,10 +169,13 @@ def resolve_admission(
     *,
     environment_id: str = DEFAULT_ENVIRONMENT_ID,
 ) -> Admission:
-    """Prefer DB when a session is available; otherwise file mirror."""
+    """Prefer DB when a session is available; otherwise file mirror.
+
+    Always overlays the persistent maintenance/restore gate via settings.
+    """
     if session is not None:
         try:
-            return read_admission_db(session, environment_id=environment_id)
+            return read_admission_db(session, environment_id=environment_id, settings=settings)
         except Exception:
             return "blocked"
     return read_admission(settings)

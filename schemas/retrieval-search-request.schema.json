@@ -1,0 +1,56 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "limit": {
+      "default": 10,
+      "maximum": 50,
+      "minimum": 1,
+      "title": "Limit",
+      "type": "integer"
+    },
+    "maxResponseBytes": {
+      "default": 32768,
+      "maximum": 65536,
+      "minimum": 512,
+      "title": "Maxresponsebytes",
+      "type": "integer"
+    },
+    "mode": {
+      "default": "literal",
+      "enum": [
+        "path",
+        "literal",
+        "symbol"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "pathFilter": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Pathfilter",
+      "type": "array"
+    },
+    "query": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Query",
+      "type": "string"
+    },
+    "sourceSnapshotId": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Sourcesnapshotid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "sourceSnapshotId",
+    "query"
+  ],
+  "title": "RetrievalSearchRequest",
+  "type": "object"
+}

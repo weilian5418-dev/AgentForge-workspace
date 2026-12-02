@@ -40,4 +40,7 @@ def test_openapi_only_lists_implemented_paths() -> None:
     assert "/api/v1/artifacts/candidates/freeze" in paths
     assert "/api/v1/artifacts/publish" in paths
     assert "ErrorResponse" in openapi["components"]["schemas"]
-    assert "/api/v1/templates" not in paths
+    assert "/api/v1/templates" in paths
+    assert "/api/v1/templates/imports" in paths
+    assert any(p.endswith("/template-previews") for p in paths)
+    assert any(p.endswith("/apply") and "template-previews" in p for p in paths)

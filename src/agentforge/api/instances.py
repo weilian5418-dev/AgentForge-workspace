@@ -178,12 +178,21 @@ def create_message(
     run_id: str,
     body: MessageCreateRequest,
     settings: Annotated[Settings, Depends(_settings)],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> dict[str, Any]:
     engine = _require_engine(request, settings)
     try:
         with unit_of_work_connection(engine) as uow:
+            if idempotency_key and body.idempotency_key is None:
+                body = body.model_copy(update={"idempotency_key": idempotency_key})
             msg = MessageService(uow.session).create(run_id, body, sender_ref="user:api")
-            return msg.model_dump(mode="json", by_alias=True)
+            response = msg.model_dump(mode="json", by_alias=True)
+            # Keep the full typed envelope while exposing the small response
+            # shape used by the browser composer.
+            response["id"] = msg.message_id
+            payload = msg.payload.model_dump(mode="json", by_alias=True)
+            response["body"] = payload.get("question") or payload.get("summary") or ""
+            return response
     except InstanceError as exc:
         raise _map_error(exc) from exc
 

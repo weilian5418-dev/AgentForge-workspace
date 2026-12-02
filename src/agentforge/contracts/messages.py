@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -228,6 +228,33 @@ class MessageCreateRequest(ApiInputModel):
     reply_required: bool = Field(default=False, strict=True)
     reply_to: OpaqueId | None = None
     request_id: OpaqueId | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def accept_ui_text_message(cls, value: Any) -> Any:
+        """Translate the lightweight browser composer payload.
+
+        The public protocol remains discriminated and structured. The live UI
+        composer sends only ``text`` plus one recipient, so convert that shape
+        into a typed clarification request at the API boundary.
+        """
+
+        if not isinstance(value, dict) or "text" not in value or "payload" in value:
+            return value
+        text = value.get("text")
+        if not isinstance(text, str) or not text.strip():
+            return value
+        translated = dict(value)
+        translated.pop("text", None)
+        recipient_ref = translated.pop("recipientRef", None)
+        if "recipientRefs" not in translated and recipient_ref:
+            translated["recipientRefs"] = [recipient_ref]
+        translated["payload"] = {
+            "type": "clarification.request",
+            "question": text.strip(),
+            "contextRefs": [],
+        }
+        return translated
 
     @property
     def type(self) -> PublicMessageType:
