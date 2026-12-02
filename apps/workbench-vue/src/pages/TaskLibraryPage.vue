@@ -131,7 +131,8 @@ function setFilter(next: FilterId) {
 .af-crumb {
   margin: 0 0 12px;
   color: var(--af-text-muted);
-  font-size: 14px;
+  font-size: var(--af-font-caption-size);
+  line-height: var(--af-font-caption-line);
 }
 .af-library-header {
   display: flex;
@@ -142,32 +143,32 @@ function setFilter(next: FilterId) {
 }
 .af-library-header h1 {
   margin: 0;
-  font-size: 36px;
-  line-height: 46px;
-  font-weight: 700;
+  font-size: var(--af-font-h1-size);
+  line-height: var(--af-font-h1-line);
+  font-weight: var(--af-font-h1-weight);
 }
 .af-library-header p {
   margin: 8px 0 0;
-  font-size: 18px;
-  line-height: 28px;
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
   color: var(--af-text-secondary);
 }
 .af-library-actions { display: flex; align-items: center; gap: 12px; }
 .af-view-toggle {
   display: inline-flex;
   padding: 3px;
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   background: var(--af-surface-subtle);
   gap: 2px;
 }
 .af-view-toggle button {
-  height: 36px;
+  height: var(--af-control-height-sm);
   padding: 0 14px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--af-text-secondary);
-  font-size: 15px;
+  font-size: var(--af-font-meta-size);
 }
 .af-view-toggle button[data-active='true'] {
   background: var(--af-surface);
@@ -188,20 +189,22 @@ function setFilter(next: FilterId) {
   flex-wrap: wrap;
   gap: 6px;
   padding: 4px;
-  border-radius: 10px;
+  border-radius: var(--af-radius-panel);
   background: var(--af-surface-subtle);
 }
 .af-status-tabs button {
-  height: 36px;
-  padding: 0 12px;
+  height: var(--af-tab-height);
+  padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   background: transparent;
   color: var(--af-text-secondary);
-  font-size: 14px;
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
 }
 .af-status-tabs button[data-active='true'] {
   background: var(--af-surface);
@@ -213,20 +216,20 @@ function setFilter(next: FilterId) {
   min-width: 18px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--af-radius);
   background: var(--af-selected);
-  font-size: 12px;
+  font-size: var(--af-font-caption-size);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .af-toolbar-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .af-search {
-  height: 40px;
+  height: var(--af-field-height);
   min-width: 220px;
   padding: 0 12px;
   border: 1px solid var(--af-border);
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -238,19 +241,19 @@ function setFilter(next: FilterId) {
   outline: none;
   width: 100%;
   background: transparent;
-  font-size: 14px;
+  font-size: var(--af-font-meta-size);
 }
 .af-select {
-  height: 40px;
+  height: var(--af-field-height);
   padding: 0 12px;
   border: 1px solid var(--af-border);
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   background: var(--af-surface);
   display: inline-flex;
   align-items: center;
   gap: 8px;
   color: var(--af-text-secondary);
-  font-size: 14px;
+  font-size: var(--af-font-meta-size);
 }
 .af-paging {
   margin-top: 16px;
@@ -258,7 +261,7 @@ function setFilter(next: FilterId) {
   align-items: center;
   justify-content: space-between;
   color: var(--af-text-secondary);
-  font-size: 14px;
+  font-size: var(--af-font-caption-size);
 }
 .af-pages {
   display: inline-flex;
@@ -269,7 +272,7 @@ function setFilter(next: FilterId) {
   width: 32px;
   height: 32px;
   border: 1px solid var(--af-border);
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   background: var(--af-surface);
 }
 .af-pages em { font-style: normal; }
@@ -281,17 +284,61 @@ function setFilter(next: FilterId) {
 .af-archived summary {
   cursor: pointer;
   color: var(--af-text-secondary);
-  font-size: 14px;
+  font-size: var(--af-font-caption-size);
 }
 .af-archived p {
   margin: 10px 0 0;
   color: var(--af-text-muted);
-  font-size: 14px;
+  font-size: var(--af-font-caption-size);
 }
-.af-task-board { display:grid; grid-template-columns:repeat(4,minmax(240px,1fr)); gap:16px; overflow:auto; padding-bottom:12px; }
-.af-task-board section { background:var(--af-surface-subtle); border-radius:10px; padding:14px; }
-.af-task-board h2 { font-size:16px; margin:0 0 16px; display:flex; justify-content:space-between; }
-.af-task-board a { display:block; padding:18px; border:1px solid var(--af-border); border-radius:10px; background:var(--af-surface); margin-bottom:12px; }
-.af-task-board h3 { font-size:18px; line-height:1.6; margin:12px 0; }
-.af-task-board p,.af-task-board small { color:var(--af-text-secondary); font-size:13px; }
+.af-task-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+  gap: 16px;
+  overflow: auto;
+  padding-bottom: 12px;
+}
+.af-task-board section {
+  background: var(--af-surface-subtle);
+  border-radius: var(--af-radius-panel);
+  padding: 14px;
+  min-height: 280px;
+}
+.af-task-board h2 {
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
+  margin: 0 0 16px;
+  display: flex;
+  justify-content: space-between;
+}
+.af-task-board a {
+  display: block;
+  padding: 16px;
+  border: 1px solid var(--af-border);
+  border-radius: var(--af-radius-panel);
+  background: var(--af-surface);
+  margin-bottom: 12px;
+}
+.af-task-board h3 {
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
+  margin: 12px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.af-task-board p,
+.af-task-board small {
+  color: var(--af-text-secondary);
+  font-size: var(--af-font-caption-size);
+  line-height: var(--af-font-caption-line);
+}
+@media (max-width: 1439px) {
+  .af-task-board { grid-template-columns: repeat(2, minmax(240px, 1fr)); }
+}
+@media (max-width: 767px) {
+  .af-task-board { grid-template-columns: 1fr; }
+}
 </style>

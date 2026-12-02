@@ -12,17 +12,33 @@ defineProps<{ label: string; hint?: string; htmlFor?: string }>()
 
 <style scoped>
 .af-field { display: flex; flex-direction: column; gap: 8px; }
-.af-field-label { font-size: 16px; font-weight: 500; color: var(--af-text); }
-.af-field-hint { font-size: 14px; color: var(--af-text-muted); }
+.af-field-label {
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
+  font-weight: 500;
+  color: var(--af-text);
+}
+.af-field-hint {
+  font-size: var(--af-font-caption-size);
+  line-height: var(--af-font-caption-line);
+  color: var(--af-text-muted);
+}
 .af-field :deep(input),
 .af-field :deep(textarea),
 .af-field :deep(select) {
-  height: 46px;
+  height: var(--af-field-height);
   border: 1px solid var(--af-border);
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   padding: 0 14px;
   background: var(--af-surface);
   color: var(--af-text);
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
 }
-.af-field :deep(textarea) { height: auto; min-height: 144px; padding: 12px 14px; resize: vertical; }
+.af-field :deep(textarea) {
+  height: auto;
+  min-height: 112px;
+  padding: 12px 14px;
+  resize: vertical;
+}
 </style>

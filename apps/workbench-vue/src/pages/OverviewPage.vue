@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useRouter } from 'vue-router'
 import {
@@ -10,32 +10,51 @@ import {
   FileCheck2,
   Info,
   Code2,
-  Bug,
   SearchCode,
   Folder, GitBranch, FileText, Github, ExternalLink, ArrowRight, Play, CirclePause, CircleDashed, Layers,
 } from 'lucide-vue-next'
 import AfButton from '@/components/af/AfButton.vue'
 import AfErrorState from '@/components/af/AfErrorState.vue'
 import AfSelect from '@/components/af/AfSelect.vue'
-import { useWorkspaceRepository } from '@/app/runtime'
+import { shouldUseReferenceFromUrl, useWorkspaceRepository } from '@/app/runtime'
 import { useCurrentProject, useCurrentProjectQuery } from '@/queries/current-project'
 import { useVisualReady } from '@/composables/useVisualReady'
+import { useWorkspaceUiStore } from '@/stores/workspace-ui'
+import { useTaskHandoffStore } from '@/stores/task-handoff'
+import {
+  GOAL_MAX_LENGTH_LIVE,
+  GOAL_MAX_LENGTH_REFERENCE,
+  PROMPT_TEMPLATES,
+  applyPromptTemplateWithinLimit,
+} from '@/features/tasks/promptTemplates'
 
 const router = useRouter()
 const repository = useWorkspaceRepository()
+const workspaceUi = useWorkspaceUiStore()
+const taskHandoff = useTaskHandoffStore()
 const project = useCurrentProject()
 const projectQuery = useCurrentProjectQuery()
+const isReference = shouldUseReferenceFromUrl(window.location.search)
 const draft = ref('')
+const goalInput = ref<HTMLTextAreaElement | null>(null)
 const attachmentInput = ref<HTMLInputElement | null>(null)
-const attachedNames = ref<string[]>([])
+const attachedFiles = ref<File[]>([])
+const attachedNames = computed(() => attachedFiles.value.map(file => file.name))
+const goalError = ref('')
+const moreTemplatesOpen = ref(false)
+const primaryTemplates = PROMPT_TEMPLATES.slice(0, 3)
+const moreTemplates = PROMPT_TEMPLATES.slice(3)
 const schedule = ref('自动调度')
 const scheduleOptions = [
   { value: '自动调度', label: '自动调度' },
   { value: '手动分配', label: '手动分配' },
 ]
-const selectedProject = ref('')
+const goalMaxLength = isReference ? GOAL_MAX_LENGTH_REFERENCE : GOAL_MAX_LENGTH_LIVE
+const canCreate = computed(() => Boolean(draft.value.trim()))
+
 function selectFiles(event: Event) {
-  attachedNames.value = Array.from((event.target as HTMLInputElement).files ?? []).map(file => file.name)
+  const input = event.target as HTMLInputElement
+  attachedFiles.value = Array.from(input.files ?? [])
 }
 
 const { data, isPending, isError, error, refetch, isSuccess } = useQuery({
@@ -45,23 +64,46 @@ const { data, isPending, isError, error, refetch, isSuccess } = useQuery({
 })
 
 const projectName = computed(() => data.value?.project.name ?? project.value?.name ?? '项目')
-const projectOptions = computed(() => [{ value: projectName.value, label: projectName.value }])
-watch(projectName, name => { selectedProject.value = name }, { immediate: true })
+watch(draft, () => { if (draft.value.trim()) goalError.value = '' })
 
 useVisualReady(computed(() => isSuccess.value && Boolean(data.value)))
 
-const quickActions = [
-  { label: '开发新功能', icon: Code2, text: '开发新功能：' },
-  { label: '修复问题', icon: Bug, text: '修复问题：' },
-  { label: '审查代码', icon: SearchCode, text: '审查代码：' },
-] as const
-
 function createTask() {
-  void router.push({path:'/tasks/new',query:{draft:draft.value.trim() || undefined, attachment:attachedNames.value[0], mode:schedule.value==='自动调度'?'auto':'manual'}})
+  const goal = draft.value.trim()
+  if (!goal) {
+    goalError.value = '请先填写任务目标'
+    void nextTick(() => goalInput.value?.focus())
+    return
+  }
+  if (goal.length > goalMaxLength) {
+    goalError.value = `任务目标不能超过 ${goalMaxLength} 字`
+    void nextTick(() => goalInput.value?.focus())
+    return
+  }
+  goalError.value = ''
+  taskHandoff.setFiles(attachedFiles.value)
+  const currentQuery = router.currentRoute.value.query
+  void router.push({
+    path: '/tasks/new',
+    query: {
+      ...(typeof currentQuery.reference === 'string' ? { reference: currentQuery.reference } : {}),
+      ...(typeof currentQuery.fixture === 'string' ? { fixture: currentQuery.fixture } : {}),
+      draft: goal,
+      mode: schedule.value === '自动调度' ? 'auto' : 'manual',
+    },
+  })
 }
 
-function applyQuick(text: string) {
-  draft.value = text
+function applyPromptTemplate(template: string) {
+  const result = applyPromptTemplateWithinLimit(draft.value, template, goalMaxLength)
+  if (!result.ok) {
+    goalError.value = result.reason
+    void nextTick(() => goalInput.value?.focus())
+    return
+  }
+  draft.value = result.value
+  goalError.value = ''
+  void nextTick(() => goalInput.value?.focus())
 }
 </script>
 
@@ -86,46 +128,82 @@ function applyQuick(text: string) {
           <h1>今天，准备完成什么？</h1>
           <p class="af-goal-sub">描述目标，让合适的 Agent 一起完成。</p>
           <div class="af-goal-box">
-          <label class="af-goal-label" for="overview-goal">任务目标</label>
-          <textarea id="overview-goal"
-            v-model="draft"
-            rows="3"
-            placeholder="例如：为订单列表增加导出功能，并补齐接口测试…"
-            aria-label="任务目标"
-          />
-          <div v-if="attachedNames.length" class="af-attached"><span v-for="name in attachedNames" :key="name"><FileText :size="14" />{{ name }}</span></div>
-          <div class="af-composer-bar">
-            <input ref="attachmentInput" type="file" multiple hidden aria-label="选择参考资料" @change="selectFiles" />
-            <button type="button" class="af-chip" aria-label="添加参考资料" @click="attachmentInput?.click()">
-              <Paperclip :size="18" :stroke-width="1.75" />
+            <label class="af-goal-label" for="overview-goal">任务目标</label>
+            <textarea
+              id="overview-goal"
+              ref="goalInput"
+              v-model="draft"
+              rows="3"
+              :maxlength="goalMaxLength"
+              placeholder="描述要交付的结果、范围和验收标准"
+              aria-label="任务目标"
+              :aria-invalid="Boolean(goalError)"
+              :aria-describedby="goalError ? 'overview-goal-error' : 'overview-goal-count'"
+            />
+            <small id="overview-goal-count" class="af-goal-count">{{ draft.length }}/{{ goalMaxLength }}</small>
+            <p v-if="goalError" id="overview-goal-error" class="af-goal-error" role="alert">{{ goalError }}</p>
+            <div v-if="attachedNames.length" class="af-attached">
+              <span v-for="name in attachedNames" :key="name"><FileText :size="14" />{{ name }}</span>
+            </div>
+            <div class="af-composer-bar">
+              <input ref="attachmentInput" type="file" multiple hidden aria-label="选择参考资料" @change="selectFiles" />
+              <button type="button" class="af-chip" aria-label="添加参考资料" @click="attachmentInput?.click()">
+                <Paperclip :size="18" :stroke-width="1.75" />
+              </button>
+              <button
+                type="button"
+                class="af-chip af-project-chip"
+                :title="`当前项目：${projectName}。打开项目选择器切换。`"
+                :aria-label="`当前项目 ${projectName}，切换项目`"
+                @click="workspaceUi.openProjectPicker()"
+              >
+                <Folder :size="16" :stroke-width="1.75" />
+                <span class="af-project-chip-name">{{ projectName }}</span>
+                <span class="af-project-chip-action">切换</span>
+              </button>
+              <AfSelect v-model="schedule" variant="chip" aria-label="调度方式" :options="scheduleOptions">
+                <template #leading><Layers :size="16" :stroke-width="1.75" /></template>
+              </AfSelect>
+              <span class="af-harness-avail"><i />{{ data.harnessConnected }} 个 Harness 已连接</span>
+              <button type="button" class="af-create" :disabled="!canCreate" :aria-disabled="!canCreate" @click="createTask">
+                创建任务
+                <Send :size="18" :stroke-width="1.75" />
+              </button>
+            </div>
+          </div>
+          <div class="af-quick-actions" role="group" aria-label="任务目标提示词模板">
+            <button
+              v-for="template in primaryTemplates"
+              :key="template"
+              type="button"
+              class="af-quick-action"
+              @click="applyPromptTemplate(template)"
+            >
+              {{ template }}
             </button>
-            <AfSelect v-model="selectedProject" variant="chip" aria-label="项目" :options="projectOptions">
-              <template #leading><Folder :size="16" :stroke-width="1.75" /></template>
-            </AfSelect>
-            <AfSelect v-model="schedule" variant="chip" aria-label="调度方式" :options="scheduleOptions">
-              <template #leading><Layers :size="16" :stroke-width="1.75" /></template>
-            </AfSelect>
-            <span class="af-harness-avail"><i />{{ data.harnessConnected }} 个 Harness 已连接</span>
-            <button type="button" class="af-create" @click="createTask">
-              创建任务
-              <Send :size="18" :stroke-width="1.75" />
+            <button
+              v-if="moreTemplates.length"
+              type="button"
+              class="af-quick-action af-quick-more"
+              :aria-expanded="moreTemplatesOpen"
+              @click="moreTemplatesOpen = !moreTemplatesOpen"
+            >
+              {{ moreTemplatesOpen ? '收起模板' : '更多模板' }}
+              <ChevronDown :size="16" :stroke-width="1.75" />
             </button>
           </div>
+          <div v-if="moreTemplatesOpen && moreTemplates.length" class="af-more-templates">
+            <button
+              v-for="template in moreTemplates"
+              :key="template"
+              type="button"
+              class="af-quick-action"
+              @click="applyPromptTemplate(template)"
+            >
+              {{ template }}
+            </button>
           </div>
         </section>
-
-        <div class="af-quick-actions">
-          <button
-            v-for="action in quickActions"
-            :key="action.label"
-            type="button"
-            class="af-quick"
-            @click="applyQuick(action.text)"
-          >
-            <component :is="action.icon" :size="18" :stroke-width="1.75" aria-hidden="true" />
-            {{ action.label }}
-          </button>
-        </div>
 
         <div class="af-section-head"><h2>继续进行</h2><RouterLink to="/tasks">查看全部任务 <ArrowRight :size="18" /></RouterLink></div>
         <ul class="af-continue">
@@ -187,7 +265,7 @@ function applyQuick(text: string) {
         <section class="af-aside-card">
           <h2>待你处理</h2>
           <ul class="af-attention">
-            <li v-for="item in data.attentionItems" :key="item.id">
+            <li v-for="item in data.attentionItems" :key="item.id" :data-kind="item.kind">
               <RouterLink :to="item.to">
                 <Shield v-if="item.kind === 'approval'" :size="18" :stroke-width="1.75" aria-hidden="true" />
                 <FileCheck2 v-else :size="18" :stroke-width="1.75" aria-hidden="true" />
@@ -229,7 +307,7 @@ function applyQuick(text: string) {
   font-size: 16px;
 }
 .af-breadcrumb strong { color: var(--af-text); font-weight: 500; }
-.af-goal-composer { padding: 0; }
+.af-goal-composer { padding: 0; margin-bottom: 36px; }
 .af-goal-box {
   border: 1px solid color-mix(in srgb, var(--af-accent) 55%, var(--af-border));
   border-radius: 14px;
@@ -241,15 +319,15 @@ function applyQuick(text: string) {
 }
 .af-goal-composer h1 {
   margin: 0;
-  font-size: 36px;
-  line-height: 46px;
-  font-weight: 700;
+  font-size: var(--af-font-h1-size);
+  line-height: var(--af-font-h1-line);
+  font-weight: var(--af-font-h1-weight);
 }
 .af-goal-sub {
   margin: 8px 0 28px;
   color: var(--af-text-secondary);
-  font-size: 18px;
-  line-height: 28px;
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
 }
 .af-goal-composer textarea {
   display: block;
@@ -284,20 +362,35 @@ function applyQuick(text: string) {
   padding-top: 12px;
   border-top: 1px solid color-mix(in srgb, var(--af-border) 85%, transparent);
 }
+.af-project-chip {
+  max-width: min(240px, 42vw);
+  cursor: pointer;
+}
+.af-project-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-project-chip-action {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--af-accent-ink);
+  opacity: 0.85;
+}
 .af-chip {
   --af-chip-pad-x: 12px;
   height: 40px;
   min-height: 40px;
   padding: 0 var(--af-chip-pad-x);
   border: 1px solid color-mix(in srgb, var(--af-border) 92%, var(--af-text) 8%);
-  border-radius: 999px;
+  border-radius: var(--af-radius);
   background: color-mix(in srgb, var(--af-surface-subtle, var(--af-surface)) 88%, var(--af-surface));
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
   display: inline-flex;
   align-items: center;
   gap: 8px;
   color: var(--af-text-secondary);
-  font-size: 14px;
+  font-size: var(--af-font-caption-size);
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
@@ -350,16 +443,16 @@ function applyQuick(text: string) {
 .af-attached { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--af-accent-ink); }
 .af-attached span { display: flex; align-items: center; gap: 4px; background: var(--af-selected); padding: 4px 8px; border-radius: 6px; }
 .af-create {
-  height: 40px;
+  height: var(--af-control-height);
   padding: 0 16px 0 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--af-radius);
   background: var(--af-button);
   color: #fff;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: var(--af-font-action-size);
   font-weight: 600;
   letter-spacing: 0.01em;
   box-shadow: 0 1px 2px color-mix(in srgb, #000 16%, transparent);
@@ -376,45 +469,106 @@ function applyQuick(text: string) {
   outline: 2px solid color-mix(in srgb, var(--af-accent) 70%, #fff);
   outline-offset: 2px;
 }
-.af-quick-actions {
-  display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 18px;
-  margin: 22px 0 36px;
+.af-create:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: none;
+  box-shadow: none;
+  transform: none;
 }
-.af-quick {
-  height: 62px;
-  padding: 0 16px;
+.af-goal-count {
+  display: block;
+  margin-top: 8px;
+  text-align: right;
+  color: var(--af-text-muted);
+  font-size: var(--af-font-caption-size);
+}
+.af-goal-error {
+  margin: 8px 0 0;
+  color: var(--af-attention, #b42318);
+  font-size: var(--af-font-caption-size);
+  line-height: 1.4;
+}
+.af-quick-actions,
+.af-more-templates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.af-more-templates {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 10px;
+}
+.af-quick-action {
+  min-height: 56px;
+  padding: 12px 14px;
   border: 1px solid var(--af-border);
-  border-radius: 10px;
+  border-radius: var(--af-radius);
   background: var(--af-surface);
+  color: var(--af-text);
+  font-size: var(--af-font-caption-size);
+  line-height: var(--af-font-caption-line);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.af-quick-action:hover {
+  border-color: color-mix(in srgb, var(--af-accent) 35%, var(--af-border));
+  background: color-mix(in srgb, var(--af-selected) 55%, var(--af-surface));
+}
+.af-quick-action:focus-visible {
+  outline: 2px solid var(--af-accent-strong);
+  outline-offset: 2px;
+}
+.af-quick-more {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  color: var(--af-text);
-  font-size: 18px;
-  justify-content: center;
+  color: var(--af-accent-ink);
+  font-weight: 550;
 }
-.af-quick svg { width: 26px; height: 26px; color: var(--af-accent-ink); }
+.af-quick-more[aria-expanded='true'] :deep(svg) {
+  transform: rotate(180deg);
+}
 h2 { margin: 0 0 16px; font-size: 22px; line-height: 30px; font-weight: 650; }
 .af-section-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .af-section-head > a { display: flex; align-items: center; gap: 8px; color: var(--af-accent-ink); font-size: 17px; }
 .af-continue { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 6px; }
 .af-continue li {
-  min-height: 94px;
+  min-height: 104px;
   padding: 16px 20px;
   border: 1px solid var(--af-border);
-  border-radius: 10px;
+  border-radius: var(--af-radius-panel);
   background: var(--af-surface);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 14px 16px;
 }
 .af-continue-main { display: grid; gap: 6px; min-width: 0; flex: 1; }
-.af-continue-main strong { font-size: 20px; font-weight: 650; }
-.af-continue-title { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.af-continue-main p { margin: 0; color: var(--af-text-secondary); font-size: 17px; }
+.af-continue-main strong {
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-continue-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.af-continue-main p {
+  margin: 0;
+  color: var(--af-text-secondary);
+  font-size: var(--af-font-caption-size);
+  line-height: var(--af-font-caption-line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-meta { flex-shrink: 0; }
+.af-continue :deep(.af-button) { flex-shrink: 0; }
 .af-task-state { color: var(--af-accent-strong); }
 .af-task-roles { display: flex; gap: 8px; align-items: center; color: var(--af-accent-ink); }
 .af-task-roles > * { padding: 4px; box-sizing: content-box; background: var(--af-selected); border-radius: 7px; }
@@ -509,10 +663,17 @@ h2 { margin: 0 0 16px; font-size: 22px; line-height: 30px; font-weight: 650; }
   gap: 10px;
   min-height: 48px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   background: var(--af-surface-subtle);
   color: var(--af-text);
+  border: 1px solid transparent;
 }
+.af-attention li[data-kind='approval'] a {
+  background: var(--af-attention-bg);
+  border-color: #e7c49a;
+  color: var(--af-attention);
+}
+.af-attention li[data-kind='approval'] a span { color: var(--af-text); }
 .af-backend {
   display: flex;
   align-items: center;
@@ -534,16 +695,50 @@ h2 { margin: 0 0 16px; font-size: 22px; line-height: 30px; font-weight: 650; }
 .af-backend[data-on='true'] .af-backend-dot { background: var(--af-success); }
 .af-backend[data-on='true'] { color: var(--af-text); }
 .af-skeleton { padding: 48px; color: var(--af-text-muted); }
+@media (max-width: 1919px) {
+  .af-task-roles { display: none; }
+  .af-continue li { flex-wrap: wrap; }
+  .af-meta { margin-left: 44px; margin-right: auto; }
+}
 @media (max-width: 1439px) {
-  .af-overview { grid-template-columns: minmax(0, 1fr) 320px; }
-  .af-goal-composer h1 { font-size: 28px; line-height: 38px; }
+  .af-overview { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
+  .af-continue li {
+    min-height: 72px;
+    padding: 12px 14px;
+    gap: 10px 12px;
+  }
+  .af-continue-main p { display: none; }
+  .af-quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .af-more-templates { grid-template-columns: 1fr; }
+  .af-composer-bar :deep(.af-select--chip) { border-radius: var(--af-radius); }
 }
-@media(max-width:1750px) { .af-task-roles { display: none; } .af-continue li { flex-wrap: wrap; } .af-continue-main { flex-basis: calc(100% - 60px); } .af-meta { margin-left: 44px; margin-right: auto; } }
-@media(max-width:1100px) { .af-overview { grid-template-columns: 1fr; gap: 28px; } .af-overview-aside { grid-template-columns: 1fr 1fr; } .af-backend { grid-column: 1/-1; } }
-@media(max-width:639px) { .af-overview-page { padding-top: 16px; } .af-overview-top { margin-bottom: 20px; } .af-overview-top :deep(.af-button) { font-size: 14px; padding-inline: 10px; } .af-goal-composer h1 { font-size: 28px; line-height: 38px; } .af-goal-sub { font-size: 16px; margin-bottom: 20px; } .af-goal-box { padding: 12px; } .af-goal-composer textarea { min-height: 112px; font-size: 16px; } .af-chip { padding-inline: 9px; font-size: 14px; gap: 4px; } .af-composer-bar { gap: 6px; } .af-harness-avail { width: 100%; font-size: 14px; padding: 8px 0; } .af-create { width: 100%; justify-content: center; } .af-quick-actions { gap: 8px; margin-bottom: 28px; } .af-quick { flex-direction: column; gap: 6px; height: 82px; padding: 8px 4px; font-size: 14px; } .af-quick svg { width: 22px; height: 22px; } .af-section-head > a { font-size: 13px; } .af-section-head h2, h2 { font-size: 21px; } .af-continue li { padding: 14px; gap: 10px; } .af-continue-main strong { font-size: 17px; } .af-continue-main p { font-size: 14px; } .af-progress { font-size: 12px; } .af-continue-main { flex-basis: calc(100% - 40px); } .af-meta { margin-left: 38px; font-size: 12px; } .af-continue :deep(.af-button) { font-size: 14px; padding: 0 12px; } .af-overview-aside { grid-template-columns: 1fr; } .af-recent { min-width: 590px; } .af-recent th, .af-recent td { font-size: 15px; padding-inline: 12px; } }
-@media(max-width:639px) {
-  .af-chip { height: 44px; min-height: 44px; }
-  .af-create { height: 44px; }
-  .af-section-head a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 1279px) {
+  .af-overview { grid-template-columns: 1fr; gap: 28px; }
+  .af-overview-aside { grid-template-columns: 1fr 1fr; }
+  .af-backend { grid-column: 1 / -1; }
 }
+@media (max-width: 767px) {
+  .af-overview-page { padding-top: 16px; }
+  .af-overview-top { margin-bottom: 20px; }
+  .af-overview-top :deep(.af-button) { font-size: 14px; padding-inline: 10px; }
+  .af-goal-sub { margin-bottom: 20px; }
+  .af-goal-box { padding: 12px; }
+  .af-goal-composer textarea { min-height: 96px; }
+  .af-chip { padding-inline: 9px; gap: 4px; height: 44px; min-height: 44px; }
+  .af-composer-bar { gap: 6px; }
+  .af-harness-avail { width: 100%; padding: 8px 0; }
+  .af-create { width: 100%; justify-content: center; }
+  .af-quick-actions,
+  .af-more-templates { grid-template-columns: 1fr; }
+  .af-section-head > a,
+  .af-section-head a { font-size: 13px; display: inline-flex; align-items: center; min-height: 44px; }
+  .af-continue li { padding: 14px; }
+  .af-meta { margin-left: 38px; font-size: 12px; }
+  .af-continue :deep(.af-button) { width: 100%; }
+  .af-overview-aside { grid-template-columns: 1fr; }
+  .af-recent { min-width: 590px; }
+  .af-recent th,
+  .af-recent td { font-size: 15px; padding-inline: 12px; }
+}
+.af-composer-bar :deep(.af-select--chip) { border-radius: var(--af-radius); }
 </style>

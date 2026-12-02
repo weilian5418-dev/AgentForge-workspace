@@ -20,13 +20,26 @@
 | 全局主导航 | x≈540,y=12,h=46 | 工作台/执行者/知识库，同一组件 |
 | 命令搜索 | 2048 下 x≈1148,w=400,h=42 | Header 用 CSS grid 定位，不累计随意 margin |
 | 右侧连接和用户区 | 剩余区域，min-w=350 | 1440 下隐藏连接文案，保留图标与 Tooltip |
-| 管理 Sidebar | w=296，y=72,h=1080 | 六类管理页统一；原图 272–314 差异归一 |
-| Task Sidebar | w=314，y=72,h=1080 | 执行、新任务、交付共用任务历史 |
+| 管理 Sidebar | w=296，y=72,h=1080 | management / knowledgeDetail 统一；原图 272–323 波动为归一例外（见决策表 D01） |
+| Task Sidebar | w=314，y=72,h=1080 | task / execution 默认任务历史宽度 |
+| taskManage 双侧栏 | 管理栏≈250 + 任务栏≈304（合计≈554） | **仅** `/tasks/new`；不改全局 296/314 token；叠图 ±2px 定稿（D02/D03） |
 | Execution 对话列 | w=602，x=314,y=72,h=1080 | 首次布局使用该值；用户调整后允许持久化 |
 | Execution 右工作面 | x=916,w=1132 | 内边距 12–16；独立滚动 |
 | 常规页面内边距 | 左右32，上28，下24 | 不给 root 限最大宽导致两侧空白漂移 |
 | 面板分隔线 | 1px | 不与内容 padding 重复占位 |
 | Resize handle | 交界线上 8px 命中宽 | 视觉线1px，中央 6×30 把手 |
+
+### 2.1 Shell 变体（与 router `meta.shell` 对齐）
+
+| shell | 组成 | 页面 |
+| --- | --- | --- |
+| `management` | Header + ManagementSidebar(296) | 01、05–09、11、12 |
+| `task` | Header + TaskSidebar(314) | 04 |
+| `taskManage` | Header + ManagementSidebar + TaskSidebar（宽度见上表） | 02 |
+| `execution` | Header + TaskSidebar(314) + Conversation(602) + 右工作面 | 03 |
+| `knowledgeDetail` | Header + ManagementSidebar(296) + KnowledgeTree | 10 |
+
+页面正文不得覆盖 GlobalHeader 尺寸；不得为单页改写全部 Sidebar 的全局宽度。`taskManage` 用 `data-shell` 作用域或独立 token。争议项与例外见 [08-design-diff-decisions-2026-12-01.md](08-design-diff-decisions-2026-12-01.md)。
 
 Header 参考 grid：`268px 252px auto minmax(240px,400px)  auto`，左右24、gap16；在2048调校到上述锚点。全站同一 Header 文件，无页面覆盖它的尺寸。
 
@@ -105,7 +118,7 @@ code, pre, .af-mono { font-family: 'AF Mono', monospace; }
 | Button | 默认h44,padding-x18,radius8,gap8；sm h36；lg h52；主按钮石墨灰；disabled无点击 |
 | IconButton | 40×40，图标20；aria-label必填；窄屏命中区至少44 |
 | Input/Select | h46,radius8,border1,padding-x14；focus outline2、offset2；错误提示不覆盖输入 |
-| Textarea | 新任务min-h144；composer min-h64,max-h220，超出内部滚动 |
+| Textarea | 新任务目标框 min-h112（允许 96–120 叠图微调）；禁止先写 144 再末尾 CSS 强压；composer min-h64,max-h220，超出内部滚动 |
 | NavItem | h56,padding16,图标24,gap14；任务历史行h80；活动边条4px |
 | Tabs | h44，trigger px20；浅紫底+下划线，两者同一选中状态 |
 | StatusBadge | h30,px10,gap6,radius8,font14/20；icon16；图标与文案共同表达状态 |
@@ -147,11 +160,13 @@ code, pre, .af-mono { font-family: 'AF Mono', monospace; }
 
 | 宽度 | 行为 |
 | --- | --- |
-| ≥1920 | 使用基准列宽314+602+余量；管理侧栏296 |
+| ≥1920 | 使用基准列宽314+602+余量；管理侧栏296；`taskManage` 用 250+304 |
 | 1440–1919 | 任务侧栏240，会话min420，画布min640；Header隐藏连接长文案 |
-| 1280–1439 | 任务侧栏可折叠72，会话420；画布余量；管理侧栏224；表格只在容器内横滚 |
-| 1024–1279 | Sidebar收起为图标/Sheet；对话与执行面通过工作区Tab切换，不强塞三列 |
-| <768 | Header56，侧栏Sheet；对话/画布/交付单视图；输入框保持可见；表单单列；表格转紧凑行 |
+| 1280–1439 | 任务侧栏可折叠72，会话420；画布余量；管理侧栏224；`taskManage` 隐藏管理栏；表格只在容器内横滚 |
+| 1024–1279 | 管理栏收为图标轨（76）；对话与执行面在 ≤1023 通过工作区 Tab 切换，不强塞三列 |
+| <768 | Header **56**（与实现必须同值，禁止与 64 并存；见决策表 D09），侧栏Sheet；对话/画布/交付单视图；输入框保持可见；表单单列；表格转紧凑行 |
+
+实现主断点：`max-width` 1919 / 1439 / 1279 / 1023 / 767，对应行为边界 1920 / 1440 / 1280 / 1024 / 768。
 
 基准宽度下视图不能自动折叠。用户拖动后的宽度与参考模式分开存储；reference模式禁用用户持久化宽度，重置为契约值。
 

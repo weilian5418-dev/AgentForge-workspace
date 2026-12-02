@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -22,16 +22,27 @@ import { shouldUseReferenceFromUrl } from '@/app/runtime'
 import AfDialog from '@/components/af/AfDialog.vue'
 import { useFeedbackStore } from '@/stores/feedback'
 import { usePreviewStore } from '@/stores/preview'
+import { useTaskHandoffStore } from '@/stores/task-handoff'
 import { useCurrentProject } from '@/queries/current-project'
+import {
+  GOAL_MAX_LENGTH_LIVE,
+  GOAL_MAX_LENGTH_REFERENCE,
+  PROMPT_TEMPLATES,
+  applyPromptTemplateWithinLimit,
+  clampGoalToLimit,
+} from '@/features/tasks/promptTemplates'
+import { buildRunCreateBody, uploadAllInputs } from '@/features/tasks/createRunRequest'
 
 const route = useRoute()
 const router = useRouter()
 const feedback = useFeedbackStore()
 const preview = usePreviewStore()
+const taskHandoff = useTaskHandoffStore()
 const project = useCurrentProject()
 const queryClient = useQueryClient()
 const creating = ref(false)
 const createError = ref('')
+const formError = ref('')
 const output = ref<'code' | 'markdown' | 'pptx'>('code')
 const maxTokens = ref(20000)
 const maxWallTime = ref(1800)
@@ -50,9 +61,20 @@ const attachmentName = ref('')
 const repository = useWorkspaceRepository()
 const confirmOpen = ref(false)
 const goal = ref('')
+const goalInput = ref<HTMLTextAreaElement | null>(null)
 const assignmentMode = ref<'auto' | 'manual'>('manual')
 const accepted = ref<Record<string, boolean>>({})
 const attachments = ref<string[]>([])
+const moreTemplatesOpen = ref(false)
+const primaryTemplates = PROMPT_TEMPLATES.slice(0, 3)
+const moreTemplates = PROMPT_TEMPLATES.slice(3)
+const isReference = shouldUseReferenceFromUrl(window.location.search)
+const goalMaxLength = computed(() => (isReference ? GOAL_MAX_LENGTH_REFERENCE : GOAL_MAX_LENGTH_LIVE))
+const handedOffFiles = taskHandoff.takeFiles()
+if (handedOffFiles.length) {
+  inputFiles.value = [...handedOffFiles]
+  attachments.value = [...new Set(handedOffFiles.map(file => file.name))]
+}
 
 const { data, isPending, isError, error, refetch, isSuccess } = useQuery({
   queryKey: computed(() => ['new-task-draft', project.value?.id]),
@@ -64,19 +86,48 @@ watch(data, value => {
   roleRows.value = value.roles.map(role => ({ ...role }))
   if (!goal.value) {
     const draft = typeof route.query.draft === 'string' ? route.query.draft : ''
-    goal.value = draft || value.goal
+    const incoming = draft || value.goal
+    const clamped = clampGoalToLimit(incoming, goalMaxLength.value)
+    goal.value = clamped.value
+    if (clamped.truncated) {
+      feedback.notify(`任务目标已按当前模式上限 ${goalMaxLength.value} 字截断`, 'info')
+    }
   }
   assignmentMode.value = route.query.mode === 'auto' ? 'auto' : value.assignmentMode
-  if (attachments.value.length === 0) attachments.value = [...new Set([...value.attachments, ...(typeof route.query.attachment==='string' ? [route.query.attachment] : [])])]
+  const queryAttachments = (() => {
+    const raw = route.query.attachment
+    if (typeof raw === 'string' && raw.trim()) return [raw.trim()]
+    if (Array.isArray(raw)) return raw.filter((item): item is string => typeof item === 'string' && Boolean(item.trim())).map(item => item.trim())
+    return [] as string[]
+  })()
+  if (attachments.value.length === 0) {
+    attachments.value = [...new Set([...value.attachments, ...queryAttachments])]
+  } else {
+    attachments.value = [...new Set([
+      ...attachments.value,
+      ...(isReference ? value.attachments : []),
+      ...queryAttachments,
+    ])]
+  }
   if (Object.keys(accepted.value).length === 0) {
     accepted.value = Object.fromEntries(value.acceptance.map(item => [item, true]))
   }
 }, { immediate: true })
 
-useVisualReady(computed(() => isSuccess.value && Boolean(data.value)))
+const previewReady = ref(!isReference)
+useVisualReady(computed(() => isSuccess.value && Boolean(data.value) && previewReady.value))
 
-const isReference = shouldUseReferenceFromUrl(window.location.search)
 const primaryLabel = isReference ? '创建并开始' : '创建并生成计划'
+const liveProjectReady = computed(() =>
+  Boolean(project.value && project.value.grantStatus === 'active' && project.value.baselineId),
+)
+
+watch(goal, () => {
+  if (goal.value.trim() && formError.value.includes('任务目标')) formError.value = ''
+})
+watch(roleRows, () => {
+  if (roleRows.value.length && formError.value.includes('角色')) formError.value = ''
+}, { deep: true })
 
 const previewRoles = computed<NewTaskRoleAssignmentViewModel[]>(() =>
   roleRows.value.map(role => ({
@@ -115,24 +166,76 @@ function restoreDraft() {
     if (saved.assignmentMode === 'auto' || saved.assignmentMode === 'manual') assignmentMode.value = saved.assignmentMode
     if (Array.isArray(saved.roles)) roleRows.value = saved.roles
     if (Array.isArray(saved.attachments)) attachments.value = saved.attachments
-    if(saved.accepted) accepted.value=saved.accepted
+    if (saved.accepted) accepted.value = saved.accepted
+    formError.value = ''
     feedback.notify('已恢复上次保存的草稿', 'success')
+    void nextTick(() => goalInput.value?.focus())
   } catch { feedback.notify('无法读取草稿，请重新填写', 'error') }
+}
+function applyPromptTemplate(template: string) {
+  const result = applyPromptTemplateWithinLimit(goal.value, template, goalMaxLength.value)
+  if (!result.ok) {
+    formError.value = result.reason
+    void nextTick(() => goalInput.value?.focus())
+    return
+  }
+  goal.value = result.value
+  if (formError.value.includes('任务目标') || formError.value.includes('上限')) formError.value = ''
+  void nextTick(() => goalInput.value?.focus())
+}
+function validateBeforeSubmit(): boolean {
+  if (!goal.value.trim()) {
+    formError.value = '请填写任务目标'
+    void nextTick(() => goalInput.value?.focus())
+    return false
+  }
+  if (goal.value.length > goalMaxLength.value) {
+    formError.value = `任务目标不能超过 ${goalMaxLength.value} 字`
+    void nextTick(() => goalInput.value?.focus())
+    return false
+  }
+  if (isReference) {
+    if (!roleRows.value.length) {
+      formError.value = '请至少分配一个角色'
+      return false
+    }
+  } else if (!liveProjectReady.value) {
+    formError.value = '需要有效项目、授权状态与 baseline 后才能创建任务'
+    return false
+  }
+  formError.value = ''
+  return true
+}
+function requestCreate() {
+  if (!validateBeforeSubmit()) return
+  createError.value = ''
+  confirmOpen.value = true
 }
 async function createPreview() {
   if (creating.value) return
+  if (!validateBeforeSubmit()) {
+    confirmOpen.value = false
+    return
+  }
   if (!isReference) {
-    if (!project.value || !repository.createRun || !goal.value.trim()) return
+    if (!project.value || !repository.createRun) return
     creating.value = true
     createError.value = ''
     try {
-      const inputRefs: string[] = []
-      for (const file of inputFiles.value) {
-        let ref = uploaded.get(file)
-        if (!ref) { ref = await repository.uploadInput!(project.value.id, file); uploaded.set(file, ref) }
-        inputRefs.push(ref)
-      }
-      const body = { projectId: project.value.id, goal: goal.value.trim(), mode: 'auto' as const, inputRefs, outputs: [output.value], executionProfile: 'container' as const, failurePolicy: 'dependency-aware' as const, budget: { maxTokens: maxTokens.value, maxWallTimeSeconds: maxWallTime.value } }
+      const inputRefs = await uploadAllInputs(
+        inputFiles.value,
+        file => repository.uploadInput!(project.value!.id, file),
+        uploaded,
+      )
+      const body = buildRunCreateBody({
+        projectId: project.value.id,
+        goal: goal.value,
+        assignmentMode: assignmentMode.value,
+        inputRefs,
+        outputs: [output.value],
+        maxTokens: maxTokens.value,
+        maxWallTimeSeconds: maxWallTime.value,
+      })
       const fingerprint = JSON.stringify(body)
       if (createAttempt.body !== fingerprint) createAttempt = { body: fingerprint, key: crypto.randomUUID() }
       const result = await repository.createRun({ ...body, idempotencyKey: createAttempt.key })
@@ -143,15 +246,23 @@ async function createPreview() {
       try { await repository.proposePlan?.(result.runId, `plan-${createAttempt.key}`) }
       catch (error) { feedback.notify(`任务已保存，生成计划失败：${error instanceof Error ? error.message : '请在任务页重试'}`, 'error') }
       await queryClient.invalidateQueries()
-    } catch (error) { createError.value = error instanceof Error ? error.message : '创建失败'; feedback.notify(createError.value, 'error') }
+    } catch (error) {
+      createError.value = error instanceof Error ? error.message : '创建失败'
+      formError.value = createError.value
+      feedback.notify(createError.value, 'error')
+    }
     finally { creating.value = false }
     return
   }
-  if(!goal.value.trim() || !roleRows.value.length) { confirmOpen.value=false; feedback.notify('请填写任务目标并至少分配一个角色','info'); return }
-  const id = preview.createTask(goal.value.trim(), roleRows.value)
-  confirmOpen.value = false
-  feedback.notify('已打开任务预览，操作仅保留在当前前端会话')
-  void router.push(`/tasks/${id}`)
+  creating.value = true
+  try {
+    const id = preview.createTask(goal.value.trim(), roleRows.value)
+    confirmOpen.value = false
+    feedback.notify('已打开任务预览，操作仅保留在当前前端会话')
+    void router.push(`/tasks/${id}`)
+  } finally {
+    creating.value = false
+  }
 }
 const previewDependencies = computed(() => dependencies.filter(dep => previewRoles.value.some(role => role.id === dep.source) && previewRoles.value.some(role => role.id === dep.target)))
 </script>
@@ -172,11 +283,63 @@ const previewDependencies = computed(() => dependencies.filter(dep => previewRol
           <p class="af-subtitle">先明确目标，再选择执行方式。</p>
         </div>
 
-        <form class="af-form" @submit.prevent="confirmOpen = true">
+        <form class="af-form" @submit.prevent="requestCreate">
           <label class="af-field">
             <span>任务目标</span>
-            <textarea v-model="goal" rows="3" required :maxlength="isReference ? 4096 : 512" aria-label="任务目标" />
+            <textarea
+              id="new-task-goal"
+              ref="goalInput"
+              v-model="goal"
+              rows="3"
+              :maxlength="goalMaxLength"
+              aria-label="任务目标"
+              placeholder="描述要交付的结果、范围和验收标准"
+              :aria-invalid="Boolean(formError)"
+              :aria-describedby="formError ? 'new-task-form-error' : 'new-task-goal-count'"
+            />
+            <small id="new-task-goal-count" class="af-goal-count">{{ goal.length }}/{{ goalMaxLength }}</small>
+            <div class="af-quick-actions" role="group" aria-label="任务目标提示词模板">
+              <button
+                v-for="template in primaryTemplates"
+                :key="template"
+                type="button"
+                class="af-quick-action"
+                @click="applyPromptTemplate(template)"
+              >
+                {{ template }}
+              </button>
+              <button
+                v-if="moreTemplates.length"
+                type="button"
+                class="af-quick-action af-quick-more"
+                :aria-expanded="moreTemplatesOpen"
+                @click="moreTemplatesOpen = !moreTemplatesOpen"
+              >
+                {{ moreTemplatesOpen ? '收起模板' : '更多模板' }}
+                <ChevronDown :size="16" :stroke-width="1.75" />
+              </button>
+            </div>
+            <div v-if="moreTemplatesOpen && moreTemplates.length" class="af-more-templates">
+              <button
+                v-for="template in moreTemplates"
+                :key="template"
+                type="button"
+                class="af-quick-action"
+                @click="applyPromptTemplate(template)"
+              >
+                {{ template }}
+              </button>
+            </div>
           </label>
+          <p
+            v-if="formError"
+            id="new-task-form-error"
+            class="af-form-error"
+            role="alert"
+            aria-live="assertive"
+          >
+            {{ formError }}
+          </p>
 
           <div class="af-two">
             <label class="af-field">
@@ -294,7 +457,14 @@ const previewDependencies = computed(() => dependencies.filter(dep => previewRol
           <div class="af-actions">
             <button type="button" class="af-restore" @click="restoreDraft">恢复草稿</button>
             <AfButton type="button" @click="saveDraft">保存草稿</AfButton>
-            <AfButton tone="primary" type="submit" :pending="creating" :disabled="!isReference && (!project || project.grantStatus !== 'active' || !project.baselineId)">{{ primaryLabel }} →</AfButton>
+            <AfButton
+              tone="primary"
+              type="submit"
+              :pending="creating"
+              :disabled="creating || (!isReference && !liveProjectReady)"
+            >
+              {{ primaryLabel }} →
+            </AfButton>
           </div>
         </form>
       </section>
@@ -304,8 +474,22 @@ const previewDependencies = computed(() => dependencies.filter(dep => previewRol
           <h2>执行预览</h2>
           <p>{{ roleRows.length }} 个角色 · {{ new Set(roleRows.map(role => role.harness)).size }} 个 Harness</p>
         </div>
-        <ExecutionCanvas v-if="isReference" :roles="previewRoles" :dependencies="previewDependencies" compact />
-        <p v-else class="af-tip">创建任务后，这里会由真实计划确定角色、依赖关系与工作范围。</p>
+        <ExecutionCanvas
+          v-if="isReference"
+          :roles="previewRoles"
+          :dependencies="previewDependencies"
+          compact
+          @ready="previewReady = true"
+          @error="previewReady = true"
+        />
+        <ul v-if="isReference && roleRows.length" class="af-preview-roles">
+          <li v-for="role in roleRows" :key="role.id">
+            <strong>{{ role.label }}</strong>
+            <span>{{ role.harness }}</span>
+            <em>{{ role.scope }}</em>
+          </li>
+        </ul>
+        <p v-if="!isReference" class="af-tip">创建任务后，这里会由真实计划确定角色、依赖关系与工作范围。</p>
         <div class="af-attention">
           <AlertTriangle :size="18" :stroke-width="1.75" aria-hidden="true" />
           <div>
@@ -326,8 +510,8 @@ const previewDependencies = computed(() => dependencies.filter(dep => previewRol
 .af-new-task-page { padding-top: 20px; }
 .af-new-task {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 36%);
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+  gap: 32px;
   align-items: start;
 }
 .af-breadcrumb {
@@ -352,24 +536,77 @@ const previewDependencies = computed(() => dependencies.filter(dep => previewRol
 }
 .af-form {
   border: 1px solid var(--af-border);
-  border-radius: 10px;
+  border-radius: var(--af-radius-panel);
   padding: 24px;
   background: var(--af-surface);
   display: grid;
-  gap: 16px;
+  gap: 20px;
 }
 .af-field { display: grid; gap: 8px; }
-.af-field > span { font-size: 16px; font-weight: 500; color: var(--af-text-secondary); }
+.af-field > span {
+  font-size: var(--af-font-meta-size);
+  font-weight: 500;
+  color: var(--af-text-secondary);
+}
 .af-field textarea,
 .af-field input {
   width: 100%;
-  min-height: 46px;
+  min-height: var(--af-field-height);
   border: 1px solid var(--af-border);
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   padding: 12px 14px;
   background: var(--af-surface);
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
 }
-.af-field textarea { min-height: 110px; resize: vertical; }
+.af-field textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+.af-goal-count {
+  justify-self: end;
+  color: var(--af-text-muted);
+  font-size: var(--af-font-caption-size);
+}
+.af-quick-actions,
+.af-more-templates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.af-quick-action {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--af-border);
+  border-radius: var(--af-radius);
+  background: var(--af-surface-subtle);
+  color: var(--af-text-secondary);
+  font-size: var(--af-font-caption-size);
+  line-height: var(--af-font-caption-line);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.af-quick-action:hover {
+  border-color: color-mix(in srgb, var(--af-accent) 35%, var(--af-border));
+  background: color-mix(in srgb, var(--af-selected) 55%, var(--af-surface));
+  color: var(--af-text);
+}
+.af-quick-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--af-accent-ink);
+  font-weight: 550;
+}
+.af-form-error {
+  margin: 0;
+  color: var(--af-attention, #b42318);
+  font-size: 14px;
+  line-height: 1.4;
+}
 .af-branch {
   display: flex;
   align-items: center;
@@ -411,30 +648,27 @@ const previewDependencies = computed(() => dependencies.filter(dep => previewRol
   width: fit-content;
 }
 .af-mode {
-  display: inline-flex;
-  padding: 4px;
-  border: 1px solid var(--af-border);
-  border-radius: 10px;
-  background: var(--af-surface-subtle);
-  gap: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 .af-mode button {
   height: 40px;
   padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
+  border: 1px solid var(--af-border);
+  border-radius: var(--af-radius);
+  background: var(--af-surface);
   color: var(--af-text-secondary);
-  font-size: 16px;
+  font-size: var(--af-font-meta-size);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
 }
 .af-mode button[data-active='true'] {
-  background: var(--af-surface);
+  background: var(--af-selected);
   color: var(--af-accent-ink);
   border-color: var(--af-accent);
-  box-shadow: 0 1px 2px rgb(36 35 42 / 8%);
 }
 table { width: 100%; border-collapse: collapse; }
 th, td {
@@ -455,17 +689,27 @@ th { color: var(--af-text-secondary); font-weight: 500; }
   display: grid;
   place-items: center;
 }
-.af-acceptance { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.af-acceptance {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
 .af-acceptance label {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
-  font-size: 16px;
+  min-height: 36px;
+  font-size: var(--af-font-meta-size);
 }
 .af-acceptance input {
   width: 18px;
   height: 18px;
+  min-height: 0;
+  padding: 0;
+  flex-shrink: 0;
   accent-color: var(--af-success);
 }
 .af-advanced {
@@ -490,31 +734,100 @@ th { color: var(--af-text-secondary); font-weight: 500; }
   color: var(--af-text-secondary);
   font-size: 14px;
 }
-.af-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.af-restore { margin-right: auto; background: none; border: 0; color: var(--af-accent-ink); font-size: 14px; }
-td input, td select { width: 100%; min-width: 0; max-width: 100%; border: 1px solid var(--af-border); border-radius: 6px; padding: 6px 8px; height: 36px; font-size: 14px; background: var(--af-surface); }
+.af-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--af-border);
+  padding-top: 14px;
+}
+.af-restore {
+  margin-right: auto;
+  background: none;
+  border: 0;
+  color: var(--af-accent-ink);
+  font-size: var(--af-font-caption-size);
+}
+td input,
+td select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--af-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  height: 36px;
+  font-size: var(--af-font-caption-size);
+  background: var(--af-surface);
+}
 .af-task-confirm h3 { margin: 0; font-size: 19px; }
 .af-task-confirm p { color: var(--af-text-secondary); font-size: 15px; }
 .af-task-confirm ul { list-style: none; padding: 0; }
-.af-task-confirm li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--af-border); font-size: 15px; }
+.af-task-confirm li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--af-border);
+  font-size: 15px;
+}
 .af-task-confirm li span { color: var(--af-text-secondary); }
 .af-preview {
   border: 1px solid var(--af-border);
-  border-radius: 10px;
+  border-radius: var(--af-radius-panel);
   padding: 20px;
   background: var(--af-surface);
   display: grid;
   gap: 16px;
+  align-content: start;
   position: sticky;
   top: 0;
+  margin-top: 0;
 }
-.af-preview-head h2 { margin: 0; font-size: 22px; }
-.af-preview-head p { margin: 8px 0 0; color: var(--af-text-secondary); font-size: 14px; }
+.af-preview-head h2 {
+  margin: 0;
+  font-size: var(--af-font-panel-size);
+  line-height: var(--af-font-panel-line);
+  font-weight: var(--af-font-panel-weight);
+}
+.af-preview-head p {
+  margin: 8px 0 0;
+  color: var(--af-text-secondary);
+  font-size: var(--af-font-caption-size);
+}
+.af-preview-roles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0;
+  border: 1px solid var(--af-border);
+  border-radius: var(--af-radius);
+  overflow: hidden;
+}
+.af-preview-roles li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--af-border);
+  background: var(--af-surface);
+}
+.af-preview-roles li:first-child { border-top: 0; }
+.af-preview-roles strong {
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
+}
+.af-preview-roles span,
+.af-preview-roles em {
+  font-style: normal;
+  color: var(--af-text-secondary);
+  font-size: var(--af-font-caption-size);
+  line-height: var(--af-font-caption-line);
+}
 .af-attention {
   display: flex;
   gap: 12px;
   padding: 14px;
-  border-radius: 10px;
+  border-radius: var(--af-radius-panel);
   background: var(--af-attention-bg);
   color: var(--af-attention);
 }
@@ -522,25 +835,37 @@ td input, td select { width: 100%; min-width: 0; max-width: 100%; border: 1px so
 .af-attention p {
   margin: 0;
   color: var(--af-text-secondary);
-  font-size: 14px;
+  font-size: var(--af-font-caption-size);
 }
 .af-tip {
   margin: 0;
   color: var(--af-text-muted);
-  font-size: 14px;
+  font-size: var(--af-font-caption-size);
 }
-.af-note { margin: 0; color: var(--af-attention); font-size: 14px; }
+.af-note { margin: 0; color: var(--af-attention); font-size: var(--af-font-caption-size); }
+.af-field:has(table) > span { display: none; }
 @media (max-width: 1439px) {
-  .af-new-task { grid-template-columns: minmax(0, 1fr) 320px; }
+  .af-new-task { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
 }
-@media(max-width:1100px) { .af-new-task { grid-template-columns: 1fr; } .af-preview { position: static; } }
-@media(max-width:639px) { .af-form { padding: 16px; } .af-two { grid-template-columns: 1fr; gap: 16px; } .af-mode { display: flex; } .af-mode button { flex: 1; padding: 0 10px; } .af-acceptance { gap: 4px; } .af-field table { table-layout: fixed; } th, td { font-size: 13px; padding: 0 3px; } th:first-child { width: 23%; } th:last-child { width: 36px; } td input, td select { font-size: 12px; padding: 4px; } .af-actions { flex-wrap: wrap; } .af-actions .af-restore { width: 100%; text-align: left; } }
-.af-form { gap:12px; padding:20px; }.af-field textarea { min-height:86px; padding:10px 14px; }.af-field input { min-height:42px; padding:8px 12px; }.af-field td input { min-height:34px; height:34px; padding:6px 8px; }
-.af-acceptance { display:flex; flex-wrap:wrap; gap:12px 24px; }.af-acceptance input { min-height:0; padding:0; flex-shrink:0; }.af-acceptance label { min-height:30px; }
-.af-mode { background:transparent; border:0; padding:0; gap:12px; }.af-mode button { flex:1; justify-content:center; border:1px solid var(--af-border); }.af-mode button[data-active='true'] { background:var(--af-selected); border-color:var(--af-accent); }
-.af-advanced summary span { display:flex; align-items:center; gap:20px; }.af-advanced { padding:10px 12px; }
-.af-preview { margin-top:126px; min-height:600px; align-content:start; }.af-preview-head h2 { font-weight:650; }.af-actions { border-top:1px solid var(--af-border); padding-top:14px; }
-@media(max-width:1100px) { .af-preview { margin-top:0; min-height:0; } }
-@media(max-width:639px) { .af-advanced summary span { display:grid; gap:6px; }.af-acceptance { display:grid; }.af-form { padding:16px; }.af-field td input { font-size:12px; padding:4px; } }
-.af-field textarea { height:86px; }.af-field:has(table) > span { display:none; }
+@media (max-width: 1279px) {
+  .af-new-task { grid-template-columns: 1fr; }
+  .af-preview { position: static; }
+}
+@media (max-width: 767px) {
+  .af-form { padding: 16px; }
+  .af-two { grid-template-columns: 1fr; gap: 16px; }
+  .af-mode { grid-template-columns: 1fr; }
+  .af-acceptance { display: grid; gap: 8px; }
+  .af-quick-actions,
+  .af-more-templates { grid-template-columns: 1fr; }
+  .af-field table { table-layout: fixed; }
+  th, td { font-size: 13px; padding: 0 3px; }
+  th:first-child { width: 23%; }
+  th:last-child { width: 36px; }
+  td input,
+  td select { font-size: 12px; padding: 4px; }
+  .af-actions { flex-wrap: wrap; }
+  .af-actions .af-restore { width: 100%; text-align: left; }
+  .af-advanced summary span { display: grid; gap: 6px; }
+}
 </style>

@@ -9,6 +9,21 @@
 
 禁止首次截图自动成为“已批准”基线；禁止更新baseline掩盖布局偏移；禁止写“100%像素一致”却没有原图、实图、差异和人工结论。
 
+争议项、shell 变体与归一例外以 [08-design-diff-decisions-2026-12-01.md](08-design-diff-decisions-2026-12-01.md) 为准；修复顺序见 [07-visual-repair-plan-2026-12-01.md](07-visual-repair-plan-2026-12-01.md)。
+
+### 1.1 参考图与过时产物（不得继续误用）
+
+| 来源 | 用法 |
+| --- | --- |
+| `output/imagegen/lavender-suite/<id>.png` | 设计还原主对照 |
+| `06-inbox.png` | 06 页**唯一**主验收图；`06-inbox-alt.png` 仅备选，禁止混拼 |
+| `output/frontend-repair-plan/2026-12-01/` | 方案审查证据，不是视觉通过证明 |
+| `visual/<repair-run>/` | 本轮采集、diff、anchors、review（按日期新建，不覆盖旧跑次） |
+| `visual/report/design-diff-status.json` | **过时**：曾记「设计图缺失」，原图已存在；实施时重新生成，不得用它解释无法对照 |
+| `visual/current` 中 2025-11-20 旧截图 | **过时**：不能当作当前代码截图 |
+
+交付页分栏已按 `minmax(340px, .52fr) minmax(0, 1fr)` 修正；禁止再按旧「左右 3fr/2fr 反转」诊断重做。
+
 ## 2. 固定环境
 
 - OS、Chromium版本、Node、依赖lockfile固定；CI与本地基线环境统一。Windows和Linux字体光栅可能不同，不能混着比较严格基线。
@@ -118,14 +133,17 @@ html[data-visual-test='true'] *::after {
 本规范附有 `scripts/compare-reference.mjs` 和 `regions.json`。安装sharp、pixelmatch后可运行：
 
 ```powershell
-node D:\AgentFront\docs\vue-implementation\scripts\compare-reference.mjs --reference D:\AgentFront\output\imagegen\lavender-suite --actual D:\AgentFront\apps\workbench-vue\visual\current --out D:\AgentFront\apps\workbench-vue\visual\diff-design
+# 将 <repair-run> 换成当次目录名，例如 visual/repair-2026-12-02
+node D:\AgentFront\docs\vue-implementation\scripts\compare-reference.mjs --reference D:\AgentFront\output\imagegen\lavender-suite --actual D:\AgentFront\apps\workbench-vue\visual\<repair-run>\current --out D:\AgentFront\apps\workbench-vue\visual\<repair-run>\diff-design
 ```
 
 输出每页diff、50%叠图、整体差异率、区域差异率、missing和size mismatch。默认诊断模式，不自动判原图还原成功。与已批准实现baseline比较时：
 
 ```powershell
-node D:\AgentFront\docs\vue-implementation\scripts\compare-reference.mjs --reference D:\AgentFront\apps\workbench-vue\visual\baseline --actual D:\AgentFront\apps\workbench-vue\visual\current --out D:\AgentFront\apps\workbench-vue\visual\diff-regression --max-ratio 0.005 --max-region-ratio 0.01
+node D:\AgentFront\docs\vue-implementation\scripts\compare-reference.mjs --reference D:\AgentFront\apps\workbench-vue\visual\baseline --actual D:\AgentFront\apps\workbench-vue\visual\<repair-run>\current --out D:\AgentFront\apps\workbench-vue\visual\<repair-run>\diff-regression --max-ratio 0.005 --max-region-ratio 0.01
 ```
+
+06 页比较必须指向 `06-inbox.png`，不得把 alt 图写入 `--reference` 目录混测。
 
 整体阈值0.5%、单区域1%是同渲染环境初始回归门槛，按组件测量校准后可更严格。它不意味着阈值内的任何改动都可以接受。公共Header、侧栏、输入区等关键小区域分别校验，不能被一大片白底稀释。任何主按钮/关键文字缺失都人工否决。
 

@@ -13,7 +13,8 @@ html[data-theme='dark'] { color-scheme: dark; --af-bg:#19171f; --af-surface:#211
 html[data-theme='dark'] :is(.af-panel,.af-form,.af-preview,.af-aside,.af-detail,.af-aside-card,.af-task-row,.af-table-wrap,.af-product,.af-settings-nav,.af-settings-form,.af-inbox-list,.af-inbox-detail,.af-delivery-chat,.af-delivery-work,.af-agent-node,.af-chip,.af-recent,.af-message) { background: var(--af-surface); }
 html[data-theme='dark'] :is(input,textarea,select) { background: var(--af-surface); color: var(--af-text); }
 
-@media (max-width: 1750px) {
+/* Align page grids to the same primary boundaries as layout.css */
+@media (max-width: 1919px) {
   .af-page .af-executors, .af-page .af-profile { grid-template-columns: minmax(0,1fr) 340px; gap: 24px; }
   .af-page .af-extensions, .af-page .af-knowledge { grid-template-columns: minmax(0,1fr) 360px; gap: 24px; }
   .af-page .af-settings { grid-template-columns: 190px minmax(0,1fr) 290px; gap: 20px; }
@@ -25,7 +26,7 @@ html[data-theme='dark'] :is(input,textarea,select) { background: var(--af-surfac
   .af-page .af-settings { grid-template-columns: 160px minmax(0,1fr); }
   .af-page .af-settings > .af-aside { grid-column: 2; }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
   .af-page .af-executors, .af-page .af-profile, .af-page .af-extensions, .af-page .af-knowledge { grid-template-columns: 1fr; }
   .af-page .af-knowledge > .af-preview, .af-page .af-extensions > .af-detail { position: static; }
   .af-page .af-product { grid-template-columns: minmax(0,1fr) auto; }
@@ -49,7 +50,10 @@ html[data-theme='dark'] :is(input,textarea,select) { background: var(--af-surfac
   .af-page .af-inbox-item { grid-template-columns: 32px minmax(0,1fr); gap: 10px; }
   .af-page .af-inbox-item > em { grid-column: 2; }
   .af-page :is(.af-form,.af-settings-form,.af-aside,.af-detail) { padding: 18px; }
-  .af-page h1 { font-size: 28px; line-height: 38px; }
+  .af-page h1 {
+    font-size: var(--af-font-h1-size);
+    line-height: var(--af-font-h1-line);
+  }
   .af-page .af-status-tabs { overflow-x: auto; flex-wrap: nowrap; max-width: 100%; }
   .af-page .af-status-tabs button { flex-shrink: 0; }
   .af-page :is(.af-preview-actions,.af-actions,.af-accept-actions) { flex-wrap: wrap; }
@@ -63,8 +67,6 @@ html[data-theme='dark'] :is(input,textarea,select) { background: var(--af-surfac
   .af-approval-detail .af-command code { overflow-wrap: anywhere; }
   .af-page :is(.af-detail-tabs,.af-cats) { overflow: auto; white-space: nowrap; }
   .af-toast { width: calc(100vw - 32px); }
-}
-@media (max-width: 639px) {
   body { font-size: 16px; }
   button, a.af-button { min-height: 44px; }
   .af-page .af-endpoint-row { grid-template-columns: 1fr; }

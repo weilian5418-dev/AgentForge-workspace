@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useRoute, useRouter } from 'vue-router'
 import WorkspaceSplit from '@/layouts/WorkspaceSplit.vue'
@@ -94,15 +95,28 @@ const displayedTask = computed(() => {
 async function send(text: string, recipient?: string) {
   if (!isPreview) {
     if (sending.value) return
+    if (!recipient) {
+      feedback.notify('请先选择正在运行的消息接收者', 'error')
+      return
+    }
     sending.value = true
     const body = JSON.stringify({ runId: runId.value, text, recipient })
     if (messageAttempt.body !== body) messageAttempt = { body, key: crypto.randomUUID() }
-    try { await repository.sendMessage({ runId: runId.value, text, recipientRef: recipient, idempotencyKey: messageAttempt.key }); sentVersion.value++; messageAttempt = { body: '', key: '' }; await refetch(); feedback.notify('消息已保存，等待执行者接收', 'success') }
-    catch (error) { feedback.notify(error instanceof Error ? error.message : '发送失败', 'error') }
-    finally { sending.value = false }
+    try {
+      await repository.sendMessage({ runId: runId.value, text, recipientRef: recipient, idempotencyKey: messageAttempt.key })
+      sentVersion.value++
+      messageAttempt = { body: '', key: '' }
+      await refetch()
+      feedback.notify('消息已保存，等待执行者接收', 'success')
+    } catch (error) {
+      feedback.notify(error instanceof Error ? error.message : '发送失败，请修改后重试', 'error')
+    } finally {
+      sending.value = false
+    }
     return
   }
   preview.addMessage(runId.value, text)
+  sentVersion.value++
 }
 async function pause() {
   if (!isPreview) {
@@ -122,8 +136,54 @@ const { data, isPending, isError, error, refetch, isSuccess } = useQuery({
   queryFn: ({ signal }) => repository.loadTask(runId.value, signal),
 })
 
-useVisualReady(computed(() => isSuccess.value && Boolean(data.value)))
+const graphReady = ref(!isPreview)
+const codeReady = ref(!isPreview)
+const visualFailure = ref('')
+const narrow = useMediaQuery('(max-width: 1279px)')
+const workSurface = ref('conversation')
+const workbenchLive = computed(() => !narrow.value || workSurface.value === 'workbench')
+const needsGraph = computed(() => Boolean(data.value) && tab.value === 'canvas' && workbenchLive.value)
+const needsCode = computed(() => Boolean(data.value) && tab.value !== 'plan' && workbenchLive.value)
+useVisualReady(
+  computed(() =>
+    isSuccess.value
+    && Boolean(data.value)
+    && (!needsGraph.value || graphReady.value)
+    && (!needsCode.value || codeReady.value),
+  ),
+  { failed: visualFailure },
+)
 useTaskStream(data)
+
+function onGraphReady() {
+  graphReady.value = true
+  if (visualFailure.value.startsWith('执行图')) visualFailure.value = ''
+}
+function onGraphError(message: string) {
+  visualFailure.value = message
+}
+function onCodeReady() {
+  codeReady.value = true
+  if (visualFailure.value.startsWith('代码') || visualFailure.value.includes('差异')) visualFailure.value = ''
+}
+function onCodeError(message: string) {
+  // Hidden narrow-pane mounts can race before the workbench tab is shown.
+  if (tab.value === 'plan') return
+  if (message.includes('尚未获得有效尺寸')) {
+    codeReady.value = true
+    return
+  }
+  visualFailure.value = message
+}
+
+watch(tab, value => {
+  if (value === 'canvas') graphReady.value = false
+  if (value !== 'plan') codeReady.value = false
+  else {
+    graphReady.value = true
+    codeReady.value = true
+  }
+})
 
 watch(runId,()=>{approvalDismissed.value=false;tab.value=isPreview ? 'canvas' : 'plan'})
 const runningCount = computed(() => preview.paused[runId.value] ? 0 : data.value?.roles.filter(role => role.status === 'running').length ?? 0)
@@ -139,7 +199,7 @@ function onTab(next: string) {
   <div class="af-workspace" data-page-id="03-execution" data-region="content">
     <AfErrorState v-if="isError" :message="error?.message" class="af-page" @retry="refetch()" />
     <div v-else-if="isPending" class="af-page">加载执行视图…</div>
-    <WorkspaceSplit v-else-if="data" :left-width="602">
+    <WorkspaceSplit v-else-if="data" v-model:panel="workSurface" :left-width="602">
       <template #left>
         <ConversationPane v-if="displayedTask" :task="displayedTask" :pending="sending" :sent-version="sentVersion" @send="send" @allow="allow" />
       </template>
@@ -163,7 +223,13 @@ function onTab(next: string) {
             </div>
             <AfButton tone="ghost" :pending="controlling" :disabled="!isPreview && !data.live?.guidance?.allowedActions?.some(action => action.action === (data.live?.status === 'paused' ? 'resume' : 'pause') && action.allowed)" @click="pause">{{ (!isPreview ? data.live?.status === 'paused' : preview.paused[runId]) ? '恢复执行' : '暂停全部' }}</AfButton>
           </div>
-          <ExecutionCanvas v-if="tab === 'canvas'" :roles="data.roles.map(role => preview.paused[runId] && role.status === 'running' ? { ...role, status: 'paused' } : role)" :dependencies="data.dependencies" />
+          <ExecutionCanvas
+            v-if="tab === 'canvas'"
+            :roles="data.roles.map(role => preview.paused[runId] && role.status === 'running' ? { ...role, status: 'paused' } : role)"
+            :dependencies="data.dependencies"
+            @ready="onGraphReady"
+            @error="onGraphError"
+          />
           <ArtifactInspector
             v-if="tab !== 'plan'"
             :live="!isPreview"
@@ -172,6 +238,8 @@ function onTab(next: string) {
             :modified="data.code.modified"
             :additions="data.changeTotals.additions"
             :deletions="data.changeTotals.deletions"
+            @ready="onCodeReady"
+            @error="onCodeError"
           />
           <details v-if="tab !== 'plan'" class="af-run-log">
             <summary>运行记录 <em>{{ runLog.length }}</em></summary>
@@ -266,5 +334,5 @@ function onTab(next: string) {
   font-size: 14px;
 }
 .af-run-log ol { margin: 0; padding: 0 0 16px 24px; font-size: 14px; color: var(--af-text-secondary); }
-@media(max-height:960px), (max-width:1100px) { .af-workbench { grid-template-rows: 64px 62px 280px minmax(320px,1fr) auto; min-height: 800px; } .af-workbench[data-tab='changes'] { grid-template-rows: 64px 62px minmax(420px,1fr) auto; } .af-workbench :deep(.af-flow) { height: 280px; } .af-workbench :deep(.af-tabs) { height: 64px; } }
+@media(max-height:960px), (max-width:1279px) { .af-workbench { grid-template-rows: 64px 62px 280px minmax(320px,1fr) auto; min-height: 800px; } .af-workbench[data-tab='changes'] { grid-template-rows: 64px 62px minmax(420px,1fr) auto; } .af-workbench :deep(.af-flow) { height: 280px; } .af-workbench :deep(.af-tabs) { height: 64px; } }
 </style>

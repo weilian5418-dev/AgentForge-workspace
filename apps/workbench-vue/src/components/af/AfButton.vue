@@ -1,10 +1,11 @@
 <script setup lang="ts">
 withDefaults(defineProps<{
   tone?: 'primary' | 'secondary' | 'ghost'
+  size?: 'sm' | 'md' | 'lg'
   pending?: boolean
   disabled?: boolean
   type?: 'button' | 'submit' | 'reset'
-}>(), { tone: 'secondary', pending: false, disabled: false, type: 'button' })
+}>(), { tone: 'secondary', size: 'md', pending: false, disabled: false, type: 'button' })
 </script>
 
 <template>
@@ -12,6 +13,7 @@ withDefaults(defineProps<{
     :type="type"
     class="af-button"
     :data-tone="tone"
+    :data-size="size"
     :disabled="disabled || pending"
     :aria-busy="pending"
   >
@@ -22,12 +24,13 @@ withDefaults(defineProps<{
 
 <style scoped>
 .af-button {
-  height: 44px;
+  height: var(--af-control-height);
   padding-inline: 18px;
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   gap: 8px;
-  font-size: 18px;
-  font-weight: 500;
+  font-size: var(--af-font-action-size);
+  line-height: var(--af-font-action-line);
+  font-weight: var(--af-font-action-weight);
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -35,6 +38,16 @@ withDefaults(defineProps<{
   border: 1px solid var(--af-border);
   background: var(--af-surface);
   color: var(--af-text);
+}
+.af-button[data-size='sm'] {
+  height: var(--af-control-height-sm);
+  padding-inline: 14px;
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
+}
+.af-button[data-size='lg'] {
+  height: var(--af-control-height-lg);
+  padding-inline: 22px;
 }
 .af-button[data-tone='primary'] {
   background: var(--af-button);

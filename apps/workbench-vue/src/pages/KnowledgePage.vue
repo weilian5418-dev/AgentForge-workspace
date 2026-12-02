@@ -221,15 +221,15 @@ useVisualReady(computed(() => isSuccess.value && Boolean(data.value)))
 }
 .af-knowledge-head h1 {
   margin: 0;
-  font-size: 32px;
-  line-height: 42px;
-  font-weight: 700;
+  font-size: var(--af-font-h1-size);
+  line-height: var(--af-font-h1-line);
+  font-weight: var(--af-font-h1-weight);
 }
 .af-knowledge-head p {
   margin: 8px 0 0;
   color: var(--af-text-secondary);
-  font-size: 16px;
-  line-height: 26px;
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
   max-width: 560px;
 }
 .af-actions { display: flex; gap: 8px; flex-shrink: 0; }
@@ -241,11 +241,11 @@ useVisualReady(computed(() => isSuccess.value && Boolean(data.value)))
   margin-bottom: 20px;
 }
 .af-search {
-  height: 40px;
+  height: var(--af-field-height);
   min-width: 260px;
   padding: 0 12px;
   border: 1px solid var(--af-border);
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -257,7 +257,7 @@ useVisualReady(computed(() => isSuccess.value && Boolean(data.value)))
   outline: none;
   width: 100%;
   background: transparent;
-  font-size: 18px;
+  font-size: var(--af-font-meta-size);
 }
 .af-cats {
   display: inline-flex;

@@ -130,6 +130,7 @@ export function createReferenceRepository(): WorkspaceRepository {
       profileEdit: { supported: false, reason: 'reference 模式只读展示配置字段' },
       interactivePty: { supported: false, reason: '终端为只读日志视图' },
       boardView: { supported: true, reason: '看板视图可切换展示' },
+      createProject: { supported: false, reason: 'reference 模式不创建真实项目或目录授权' },
     },
     async loadProject() {
       return { ...project }

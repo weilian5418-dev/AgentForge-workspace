@@ -457,9 +457,62 @@ strong { font-weight: 600; }
   color: var(--af-text-secondary);
 }
 
+.af-template-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+.af-template-grid article,
+.af-provider-panel {
+  padding: 24px;
+  border: 1px solid var(--af-border);
+  border-radius: var(--af-radius-panel);
+  background: var(--af-surface);
+}
+.af-template-grid h2 {
+  font-size: var(--af-font-panel-size);
+  line-height: var(--af-font-panel-line);
+  margin: 0 0 12px;
+}
+.af-template-grid p,
+.af-provider-panel p {
+  color: var(--af-text-secondary);
+  line-height: var(--af-font-body-line);
+  font-size: var(--af-font-meta-size);
+}
+.af-template-grid span {
+  display: block;
+  font-size: var(--af-font-caption-size);
+  color: var(--af-accent-ink);
+  margin: 20px 0;
+}
+.af-provider-panel { margin-top: 24px; }
+.af-provider-panel article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0;
+  border-top: 1px solid var(--af-border);
+  gap: 16px;
+}
+.af-extension-toggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 16px 0;
+  min-height: 40px;
+}
+.af-permission-list { line-height: 1.8; }
 @media (max-width: 1439px) {
   .af-extensions { grid-template-columns: 1fr; }
+  .af-template-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.af-template-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; margin-top:24px; }.af-template-grid article,.af-provider-panel { padding:24px; border:1px solid var(--af-border); border-radius:12px; background:var(--af-surface); }.af-template-grid h2 { font-size:22px; margin:0 0 12px; }.af-template-grid p,.af-provider-panel p { color:var(--af-text-secondary); line-height:1.8; }.af-template-grid span { display:block; font-size:14px; color:var(--af-accent-ink); margin:20px 0; }.af-provider-panel { margin-top:24px; }.af-provider-panel article { display:flex; align-items:center; justify-content:space-between; padding:24px 0; border-top:1px solid var(--af-border); gap:16px; }.af-extension-toggle { display:flex; gap:10px; align-items:center; margin:16px 0; }.af-permission-list { line-height:1.8; }
-@media(max-width:767px) { .af-template-grid { grid-template-columns:1fr; } .af-provider-panel article { flex-direction:column; align-items:flex-start; } }
+@media (max-width: 767px) {
+  .af-template-grid { grid-template-columns: 1fr; }
+  .af-provider-panel article {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 </style>

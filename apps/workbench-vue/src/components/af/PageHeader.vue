@@ -22,14 +22,14 @@ defineProps<{ title: string; description?: string }>()
 }
 .af-page-header h1 {
   margin: 0;
-  font-size: 36px;
-  line-height: 46px;
-  font-weight: 700;
+  font-size: var(--af-font-h1-size);
+  line-height: var(--af-font-h1-line);
+  font-weight: var(--af-font-h1-weight);
 }
 .af-page-header p {
   margin: 8px 0 0;
-  font-size: 18px;
-  line-height: 28px;
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
   color: var(--af-text-secondary);
 }
 .af-page-header-actions { display: flex; gap: 8px; flex-shrink: 0; }

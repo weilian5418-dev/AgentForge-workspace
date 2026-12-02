@@ -23,13 +23,65 @@
   --af-management-width: 296px;
   --af-task-width: 314px;
   --af-conversation-width: 602px;
+  /* taskManage dual-rail calibration start (decision D03); does not rewrite global rails. */
+  --af-task-manage-management-width: 250px;
+  --af-task-manage-task-width: 304px;
   --af-radius: 8px;
+  --af-radius-panel: 10px;
+
+  /* Typography (2048 baseline; 01-visual-contract §4) */
+  --af-font-h1-size: 36px;
+  --af-font-h1-line: 46px;
+  --af-font-h1-weight: 700;
+  --af-font-task-size: 28px;
+  --af-font-task-line: 38px;
+  --af-font-task-weight: 650;
+  --af-font-panel-size: 22px;
+  --af-font-panel-line: 30px;
+  --af-font-panel-weight: 650;
+  --af-font-body-size: 18px;
+  --af-font-body-line: 28px;
+  --af-font-body-weight: 400;
+  --af-font-action-size: 18px;
+  --af-font-action-line: 24px;
+  --af-font-action-weight: 500;
+  --af-font-meta-size: 16px;
+  --af-font-meta-line: 24px;
+  --af-font-meta-weight: 400;
+  --af-font-caption-size: 14px;
+  --af-font-caption-line: 20px;
+  --af-font-caption-weight: 400;
+  --af-font-code-size: 17px;
+  --af-font-code-line: 27px;
+
+  /* Control geometry */
+  --af-control-height: 44px;
+  --af-control-height-sm: 36px;
+  --af-control-height-lg: 52px;
+  --af-field-height: 46px;
+  --af-icon-button: 40px;
+  --af-badge-height: 30px;
+  --af-tab-height: 44px;
+  --af-composer-min-height: 124px;
+  --af-file-row-height: 48px;
+
   --background: var(--af-bg);
   --foreground: var(--af-text);
   --primary: var(--af-button);
   --primary-foreground: #fff;
   --border: var(--af-border);
   --ring: var(--af-accent-strong);
+}
+
+@media (max-width: 1439px) {
+  :root {
+    --af-font-h1-size: 28px;
+    --af-font-h1-line: 38px;
+    --af-font-body-size: 16px;
+    --af-font-body-line: 24px;
+    --af-font-action-size: 16px;
+    --af-font-action-line: 22px;
+  }
 }
 
 @theme inline {

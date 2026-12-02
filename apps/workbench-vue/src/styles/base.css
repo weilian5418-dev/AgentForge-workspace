@@ -4,8 +4,9 @@ body {
   color: var(--af-text);
   background: var(--af-bg);
   font-family: 'AF Latin', 'AF Sans', sans-serif;
-  font-size: 18px;
-  line-height: 1.55;
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
+  font-weight: var(--af-font-body-weight);
 }
 code, pre, .af-mono { font-family: 'AF Mono', monospace; }
 button, input, textarea, select { font: inherit; }

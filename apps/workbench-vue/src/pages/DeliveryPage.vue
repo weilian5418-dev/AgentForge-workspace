@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useRoute } from 'vue-router'
-import { ArrowLeft, Check, Download, ExternalLink, FileText } from 'lucide-vue-next'
+import { ArrowLeft, Check, Download, ExternalLink, FileCode2, FileText } from 'lucide-vue-next'
 import AfDialog from '@/components/af/AfDialog.vue'
 import { usePreviewStore } from '@/stores/preview'
 import { useFeedbackStore } from '@/stores/feedback'
@@ -29,7 +29,7 @@ const route = useRoute()
 const isReference = shouldUseReferenceFromUrl(window.location.search)
 const preview = usePreviewStore()
 const feedback = useFeedbackStore()
-const narrow = useMediaQuery('(max-width: 1100px)')
+const narrow = useMediaQuery('(max-width: 1023px)')
 const pane = ref('delivery')
 const decisionDialog = ref(false)
 const decision = ref<'accepted' | 'changes'>('accepted')
@@ -38,7 +38,13 @@ const attachmentDialog = ref(false)
 const attachmentName = ref('')
 const decisionLabel = computed(() => preview.deliveryDecisions[runId.value] === 'accepted' ? '已完成验收' : preview.deliveryDecisions[runId.value] === 'changes' ? '已提出修改意见' : '等待你的验收')
 const localMessages = computed(() => preview.messages[runId.value] ?? [])
-function send() { if (!draft.value.trim()) return; preview.addMessage(runId.value, draft.value.trim()); draft.value = ''; leftTab.value = 'conversation' }
+function send(text?: string) {
+  const body = (text ?? draft.value).trim()
+  if (!body) return
+  preview.addMessage(runId.value, body)
+  draft.value = ''
+  leftTab.value = 'conversation'
+}
 function confirmDecision() {
   if (decision.value === 'changes' && !reason.value.trim()) return
   preview.deliveryDecisions[runId.value] = decision.value
@@ -59,7 +65,12 @@ const { data, isPending, isError, error, refetch, isSuccess } = useQuery({
   queryFn: ({ signal }) => repository.loadDelivery(runId.value, signal),
 })
 
-useVisualReady(computed(() => isSuccess.value && Boolean(data.value)))
+const codeReady = ref(!isReference)
+const visualFailure = ref('')
+useVisualReady(
+  computed(() => isSuccess.value && Boolean(data.value) && (isReference ? codeReady.value : true)),
+  { failed: visualFailure },
+)
 useTaskStream(data)
 
 const selectedFile = computed(() => {
@@ -156,6 +167,8 @@ watch(
               placeholder="提出修改意见…"
               routing-label="Reviewer · OpenCode"
               context-label=""
+              :allow-attachments="false"
+              attachment-unavailable-hint="交付页消息附件尚未接入，当前仅支持文本意见"
             />
           </div>
         </section>
@@ -178,8 +191,9 @@ watch(
                   :data-active="file.id === selectedFile?.id"
                   @click="selectedFileId = file.id"
                 >
+                  <FileCode2 :size="18" :stroke-width="1.75" aria-hidden="true" />
                   <span class="af-truncate">{{ file.name }}</span>
-                  <em>+{{ file.additions }}</em>
+                  <em>+{{ file.additions }}<template v-if="file.deletions"> -{{ file.deletions }}</template></em>
                 </button>
               </li>
             </ul>
@@ -188,6 +202,8 @@ watch(
                 :original="selectedContent.original"
                 :modified="selectedContent.modified"
                 :language="selectedFile?.language"
+                @ready="codeReady = true; visualFailure = ''"
+                @error="visualFailure = $event"
               />
             </div>
           </div>
@@ -260,9 +276,9 @@ watch(
 }
 .af-delivery-header h1 {
   margin: 0;
-  font-size: 26px;
-  line-height: 34px;
-  font-weight: 650;
+  font-size: var(--af-font-task-size);
+  line-height: var(--af-font-task-line);
+  font-weight: var(--af-font-task-weight);
 }
 .af-meta {
   margin-top: 8px;
@@ -272,50 +288,48 @@ watch(
   gap: 10px;
 }
 .af-meta code {
-  height: 28px;
+  height: var(--af-badge-height);
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   border: 1px solid var(--af-border);
   display: inline-flex;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--af-font-caption-size);
   background: var(--af-surface);
   color: var(--af-text-secondary);
+  white-space: nowrap;
 }
-.af-tech-pass {
-  height: 28px;
+.af-tech-pass,
+.af-wait {
+  height: var(--af-badge-height);
   padding: 0 10px;
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-size: var(--af-font-caption-size);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.af-tech-pass {
   background: var(--af-success-bg);
   color: var(--af-success);
-  font-size: 13px;
-  font-weight: 500;
 }
 .af-wait {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
   background: var(--af-selected);
   color: var(--af-accent-ink);
-  font-size: 13px;
-  font-weight: 500;
 }
 .af-desc {
   margin: 8px 0 0;
   color: var(--af-text-secondary);
-  font-size: 16px;
-  line-height: 20px;
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
   max-width: 720px;
 }
 .af-delivery-split {
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(340px, 0.52fr) minmax(0, 1fr);
+  grid-template-columns: minmax(360px, 0.48fr) minmax(0, 1fr);
   gap: 12px;
   padding: 12px;
 }
@@ -388,7 +402,8 @@ watch(
 }
 .af-summary h3 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
   font-weight: 650;
 }
 .af-summary ul {
@@ -402,7 +417,8 @@ watch(
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 16px;
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
   color: var(--af-text);
 }
 .af-summary li :deep(svg) { color: var(--af-success); flex-shrink: 0; }
@@ -414,23 +430,39 @@ watch(
 }
 .af-role-card {
   border: 1px solid var(--af-border);
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   padding: 10px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   background: var(--af-surface);
+  min-width: 0;
 }
+.af-role-card > div { min-width: 0; }
 .af-role-card strong,
 .af-role-card span { display: block; }
-.af-role-card strong { font-size: 16px; }
-.af-role-card span { font-size: 12px; color: var(--af-text-secondary); margin-top: 2px; }
+.af-role-card strong {
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
+}
+.af-role-card span {
+  font-size: var(--af-font-caption-size);
+  line-height: var(--af-font-caption-line);
+  color: var(--af-text-secondary);
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-role-card :deep(.af-status) {
+  flex-shrink: 0;
+}
 .af-composer-wrap { padding: 10px 16px 14px; border-top: 1px solid var(--af-border); }
 .af-change-panel {
   min-height: 0;
   display: grid;
-  grid-template-columns: 29% minmax(0, 1fr);
+  grid-template-columns: 300px minmax(0, 1fr);
   border-bottom: 1px solid var(--af-border);
 }
 .af-file-list {
@@ -442,23 +474,35 @@ watch(
 }
 .af-file-list button {
   width: 100%;
-  height: 40px;
-  display: flex;
+  height: var(--af-file-row-height);
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   background: transparent;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--af-font-caption-size);
+  position: relative;
 }
 .af-file-list button[data-active='true'] { background: var(--af-selected); }
+.af-file-list button[data-active='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--af-accent-strong);
+}
 .af-file-list em {
   font-style: normal;
   color: var(--af-success);
   flex-shrink: 0;
+  white-space: nowrap;
 }
 .af-code-wrap {
   min-width: 0;
@@ -484,8 +528,9 @@ watch(
 .af-checklist h2,
 .af-attachments h2 {
   margin: 0 0 10px;
-  font-size: 18px;
-  font-weight: 650;
+  font-size: var(--af-font-panel-size);
+  line-height: var(--af-font-panel-line);
+  font-weight: var(--af-font-panel-weight);
 }
 .af-checklist ul {
   margin: 0;
@@ -499,7 +544,8 @@ watch(
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 16px;
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
 }
 .af-check {
   width: 22px;
@@ -527,7 +573,7 @@ watch(
 }
 .af-attach-grid strong {
   color: var(--af-text);
-  font-size: 13px;
+  font-size: var(--af-font-caption-size);
   font-weight: 500;
 }
 .af-attach-action {
@@ -541,7 +587,8 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--af-font-caption-size);
+  white-space: nowrap;
 }
 .af-accept-footer {
   padding: 12px 16px;
@@ -553,14 +600,14 @@ watch(
 }
 .af-accept-footer p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--af-font-caption-size);
   color: var(--af-accent-ink);
-  line-height: 20px;
+  line-height: var(--af-font-caption-line);
 }
 .af-accept-actions { display: flex; gap: 8px; flex-shrink: 0; }
 .af-accept-actions :deep(.af-button) {
   height: 40px;
-  font-size: 18px;
+  font-size: var(--af-font-action-size);
   padding-inline: 14px;
 }
 
@@ -569,13 +616,13 @@ watch(
 .af-pane-switch button[data-active='true'] { background:var(--af-selected); color:var(--af-accent-ink); }
 .af-attachment-preview { line-height:1.8; color:var(--af-text-secondary); }
 @media (max-height: 950px) and (min-width:1101px) { .af-delivery-split { overflow:auto; } .af-delivery-chat,.af-delivery-work { min-height:800px; } }
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
  .af-delivery { grid-template-rows:auto auto minmax(0,1fr); }
  .af-delivery-split { grid-template-columns:minmax(0,1fr); overflow:auto; }
  .af-delivery-chat { min-height:700px; }
  .af-delivery-work { min-height:850px; }
 }
-@media (max-width: 639px) {
+@media (max-width: 767px) {
  .af-delivery-header { padding:16px; } .af-delivery-header h1 { font-size:24px; }
  .af-change-panel { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(240px,1fr); }
  .af-file-list { display:flex; border-right:0; } .af-file-list li { flex-shrink:0; }

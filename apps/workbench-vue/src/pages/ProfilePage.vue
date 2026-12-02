@@ -229,8 +229,18 @@ const permissions = [
   flex-shrink: 0;
 }
 .af-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.af-profile-head h1 { margin: 0; font-size: 32px; line-height: 40px; font-weight: 700; }
-.af-profile-head p { margin: 6px 0 0; color: var(--af-text-secondary); font-size: 18px; }
+.af-profile-head h1 {
+  margin: 0;
+  font-size: var(--af-font-h1-size);
+  line-height: var(--af-font-h1-line);
+  font-weight: var(--af-font-h1-weight);
+}
+.af-profile-head p {
+  margin: 6px 0 0;
+  color: var(--af-text-secondary);
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
+}
 .af-available {
   height: 28px;
   padding: 0 10px;
@@ -337,5 +347,31 @@ const permissions = [
   .af-profile { grid-template-columns: 1fr; }
   .af-two { grid-template-columns: 1fr; }
 }
-.af-permission-controls { display:grid; gap:16px; margin:24px 0; }.af-permission-controls label { display:flex; gap:10px; align-items:center; }.af-run-record { display:grid; gap:12px; padding:20px 0; border-bottom:1px solid var(--af-border); }.af-run-record span { color:var(--af-text-secondary); font-size:15px; }.af-advanced-field { display:grid; gap:10px; margin-top:16px; }
+.af-permission-controls {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+}
+.af-permission-controls label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: var(--af-font-meta-size);
+  min-height: 40px;
+}
+.af-run-record {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--af-border);
+}
+.af-run-record span {
+  color: var(--af-text-secondary);
+  font-size: var(--af-font-caption-size);
+}
+.af-advanced-field {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
 </style>

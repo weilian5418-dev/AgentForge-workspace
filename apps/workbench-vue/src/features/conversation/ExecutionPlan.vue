@@ -20,10 +20,8 @@ function iconFor(status: string) {
         <span class="af-step-icon" aria-hidden="true">
           <component :is="iconFor(step.status)" :size="16" :stroke-width="1.75" />
         </span>
-        <div>
-          <strong>{{ index + 1 }}. {{ step.label }}</strong>
-          <span>{{ step.status }}</span>
-        </div>
+        <strong>{{ index + 1 }}. {{ step.label }}</strong>
+        <span class="af-step-status">{{ step.status }}</span>
       </li>
     </ol>
   </section>
@@ -32,18 +30,33 @@ function iconFor(status: string) {
 <style scoped>
 .af-plan {
   border: 1px solid var(--af-border);
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-radius: var(--af-radius-panel);
+  padding: 12px 14px;
   background: var(--af-surface);
 }
-h3 { margin: 0 0 6px; font-size: 15px; font-weight: 650; }
-ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+h3 {
+  margin: 0 0 10px;
+  font-size: var(--af-font-panel-size);
+  line-height: var(--af-font-panel-line);
+  font-weight: var(--af-font-panel-weight);
+}
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0;
+}
 li {
   display: grid;
-  grid-template-columns: 24px 1fr;
-  gap: 8px;
-  align-items: start;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 0;
+  border-top: 1px solid var(--af-border);
 }
+li:first-of-type { border-top: 0; padding-top: 2px; }
 .af-step-icon {
   width: 24px;
   height: 24px;
@@ -71,6 +84,19 @@ li[data-status='执行中'] .af-step-icon :deep(svg) {
 @media (prefers-reduced-motion: reduce) {
   li[data-status='执行中'] .af-step-icon :deep(svg) { animation: none; }
 }
-strong { display: block; font-size: 14px; font-weight: 500; line-height: 20px; }
-span { color: var(--af-text-secondary); font-size: 12px; line-height: 16px; }
+strong {
+  min-width: 0;
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.af-step-status {
+  color: var(--af-text-secondary);
+  font-size: var(--af-font-caption-size);
+  line-height: var(--af-font-caption-line);
+  white-space: nowrap;
+}
 </style>

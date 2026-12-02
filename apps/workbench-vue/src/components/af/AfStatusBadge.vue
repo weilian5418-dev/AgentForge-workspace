@@ -30,10 +30,11 @@ const styles = {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  height: var(--af-badge-height);
   padding: 0 10px;
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: var(--af-radius);
+  font-size: var(--af-font-caption-size);
+  line-height: var(--af-font-caption-line);
   font-weight: 500;
   white-space: nowrap;
 }

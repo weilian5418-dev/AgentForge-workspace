@@ -6,7 +6,7 @@
   "targetAppRoot": "D:/AgentFront/apps/workbench-vue",
   "pages": [
     { "id": "01-overview", "route": "/workspace", "reference": "01-overview.png", "shell": "management", "fixture": "overview", "title": "工作台首页" },
-    { "id": "02-new-task", "route": "/tasks/new", "reference": "02-new-task.png", "shell": "task", "fixture": "newTask", "title": "新建任务与角色分配" },
+    { "id": "02-new-task", "route": "/tasks/new", "reference": "02-new-task.png", "shell": "taskManage", "fixture": "newTask", "title": "新建任务与角色分配" },
     { "id": "03-execution", "route": "/tasks/demo-order-export", "reference": "03-execution.png", "shell": "execution", "fixture": "executing", "title": "对话与执行画布" },
     { "id": "04-delivery-review", "route": "/tasks/demo-order-export/delivery", "reference": "04-delivery-review.png", "shell": "task", "fixture": "deliveryReady", "title": "交付与验收" },
     { "id": "05-task-library", "route": "/tasks", "reference": "05-task-library.png", "shell": "management", "fixture": "taskLibrary", "title": "全部任务" },

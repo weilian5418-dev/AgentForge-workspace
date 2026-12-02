@@ -34,18 +34,20 @@ function move(event: KeyboardEvent) {
 <style scoped>
 .af-tabs {
   display: flex;
-  height: 44px;
+  height: var(--af-tab-height);
   gap: 4px;
   border-bottom: 1px solid var(--af-border);
 }
 .af-tab {
-  height: 44px;
+  height: var(--af-tab-height);
   padding: 0 20px;
   border: 0;
   background: transparent;
   color: var(--af-text-secondary);
-  font-size: 18px;
-  font-weight: 500;
+  font-size: var(--af-font-action-size);
+  line-height: var(--af-font-action-line);
+  font-weight: var(--af-font-action-weight);
+  white-space: nowrap;
   border-bottom: 2px solid transparent;
 }
 .af-tab[data-active='true'] {

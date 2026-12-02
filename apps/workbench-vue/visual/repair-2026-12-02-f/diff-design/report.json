@@ -1,0 +1,323 @@
+{
+  "referenceRoot": "D:\\AgentFront\\apps\\workbench-vue\\visual\\reference",
+  "actualRoot": "D:\\AgentFront\\apps\\workbench-vue\\visual\\repair-2026-12-02-f\\current",
+  "limit": null,
+  "regionLimit": null,
+  "pages": [
+    {
+      "page": "01-overview",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 166589,
+      "ratio": 0.07060962253146702,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 15751,
+          "ratio": 0.10681830512152778
+        },
+        {
+          "name": "sidebar",
+          "changedPixels": 11983,
+          "ratio": 0.03748435935935936
+        },
+        {
+          "name": "content",
+          "changedPixels": 138855,
+          "ratio": 0.07338438609842719
+        }
+      ]
+    },
+    {
+      "page": "02-new-task",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 149428,
+      "ratio": 0.0633358425564236,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 14962,
+          "ratio": 0.1014675564236111
+        },
+        {
+          "name": "sidebar",
+          "changedPixels": 13804,
+          "ratio": 0.04318068068068068
+        },
+        {
+          "name": "content",
+          "changedPixels": 120675,
+          "ratio": 0.06377631912734652
+        }
+      ]
+    },
+    {
+      "page": "03-execution",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 284838,
+      "ratio": 0.12073008219401042,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 14658,
+          "ratio": 0.09940592447916667
+        },
+        {
+          "name": "task-sidebar",
+          "changedPixels": 23840,
+          "ratio": 0.07029959896201934
+        },
+        {
+          "name": "conversation",
+          "changedPixels": 71628,
+          "ratio": 0.11016980435585087
+        },
+        {
+          "name": "graph",
+          "changedPixels": 25514,
+          "ratio": 0.06510002041232904
+        },
+        {
+          "name": "artifact",
+          "changedPixels": 138743,
+          "ratio": 0.2371188815969374
+        },
+        {
+          "name": "composer",
+          "changedPixels": 8841,
+          "ratio": 0.12916374474053297
+        }
+      ]
+    },
+    {
+      "page": "04-delivery-review",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 309521,
+      "ratio": 0.13119210137261283,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 15481,
+          "ratio": 0.10498725043402778
+        },
+        {
+          "name": "task-sidebar",
+          "changedPixels": 25326,
+          "ratio": 0.07468152866242038
+        },
+        {
+          "name": "content",
+          "changedPixels": 268714,
+          "ratio": 0.1434886154897689
+        }
+      ]
+    },
+    {
+      "page": "05-task-library",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 127155,
+      "ratio": 0.05389531453450521,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 16174,
+          "ratio": 0.10968695746527778
+        },
+        {
+          "name": "sidebar",
+          "changedPixels": 11730,
+          "ratio": 0.036692942942942945
+        },
+        {
+          "name": "content",
+          "changedPixels": 99251,
+          "ratio": 0.05245380940301032
+        }
+      ]
+    },
+    {
+      "page": "06-inbox",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 205577,
+      "ratio": 0.08713489108615452,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 15724,
+          "ratio": 0.10663519965277778
+        },
+        {
+          "name": "sidebar",
+          "changedPixels": 11007,
+          "ratio": 0.03443130630630631
+        },
+        {
+          "name": "content",
+          "changedPixels": 178846,
+          "ratio": 0.09451949095213935
+        }
+      ]
+    },
+    {
+      "page": "07-executors",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 141384,
+      "ratio": 0.059926350911458336,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 15122,
+          "ratio": 0.10255262586805555
+        },
+        {
+          "name": "sidebar",
+          "changedPixels": 10896,
+          "ratio": 0.03408408408408409
+        },
+        {
+          "name": "content",
+          "changedPixels": 115366,
+          "ratio": 0.06097053103331642
+        }
+      ]
+    },
+    {
+      "page": "08-harness-profile",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 136446,
+      "ratio": 0.057833353678385414,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 15142,
+          "ratio": 0.1026882595486111
+        },
+        {
+          "name": "sidebar",
+          "changedPixels": 12021,
+          "ratio": 0.03760322822822823
+        },
+        {
+          "name": "content",
+          "changedPixels": 109283,
+          "ratio": 0.05775568662269576
+        }
+      ]
+    },
+    {
+      "page": "09-knowledge-library",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 179624,
+      "ratio": 0.07613457573784722,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 16974,
+          "ratio": 0.1151123046875
+        },
+        {
+          "name": "sidebar",
+          "changedPixels": 12639,
+          "ratio": 0.03953641141141141
+        },
+        {
+          "name": "content",
+          "changedPixels": 150011,
+          "ratio": 0.07928029342127516
+        }
+      ]
+    },
+    {
+      "page": "10-knowledge-document",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 170557,
+      "ratio": 0.0722914801703559,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 15551,
+          "ratio": 0.10546196831597222
+        },
+        {
+          "name": "sidebar",
+          "changedPixels": 10586,
+          "ratio": 0.033114364364364365
+        },
+        {
+          "name": "content",
+          "changedPixels": 144418,
+          "ratio": 0.07632441231185523
+        }
+      ]
+    },
+    {
+      "page": "11-extensions",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 145679,
+      "ratio": 0.06174680921766493,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 17289,
+          "ratio": 0.11724853515625
+        },
+        {
+          "name": "sidebar",
+          "changedPixels": 12852,
+          "ratio": 0.0402027027027027
+        },
+        {
+          "name": "content",
+          "changedPixels": 115538,
+          "ratio": 0.06106143243700321
+        }
+      ]
+    },
+    {
+      "page": "12-settings-system",
+      "status": "diagnostic",
+      "width": 2048,
+      "height": 1152,
+      "changedPixels": 111637,
+      "ratio": 0.04731792873806424,
+      "regions": [
+        {
+          "name": "header",
+          "changedPixels": 14380,
+          "ratio": 0.09752061631944445
+        },
+        {
+          "name": "sidebar",
+          "changedPixels": 10553,
+          "ratio": 0.033011136136136134
+        },
+        {
+          "name": "content",
+          "changedPixels": 86704,
+          "ratio": 0.04582276340267208
+        }
+      ]
+    }
+  ]
+}

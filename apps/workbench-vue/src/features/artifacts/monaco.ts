@@ -9,12 +9,42 @@ self.MonacoEnvironment = {
   getWorker: () => new EditorWorker(),
 }
 
+async function waitForBox(container: HTMLElement, attempts = 45): Promise<void> {
+  for (let i = 0; i < attempts; i++) {
+    if (container.clientWidth > 8 && container.clientHeight > 8) return
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+  }
+  // Narrow/hidden work-surface tabs can still reach mount; layout() no-ops safely at 0×0.
+}
+
+function waitForDiffUpdate(editor: monaco.editor.IStandaloneDiffEditor): Promise<void> {
+  return new Promise(resolve => {
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      subscription.dispose()
+      resolve()
+    }
+    const subscription = editor.onDidUpdateDiff(() => {
+      requestAnimationFrame(() => finish())
+    })
+    // Empty or identical models may not fire; fall back after a frame pair.
+    requestAnimationFrame(() => requestAnimationFrame(() => finish()))
+  })
+}
+
+export type MountDiffHandle = {
+  dispose: () => void
+  whenReady: Promise<void>
+}
+
 export function mountDiff(
   container: HTMLElement,
   original: string,
   modified: string,
   language = 'typescript',
-) {
+): MountDiffHandle {
   monaco.editor.defineTheme('agentforge-diff', {
     base: 'vs-dark',
     inherit: true,
@@ -48,9 +78,21 @@ export function mountDiff(
   const modifiedModel = monaco.editor.createModel(modified, language)
   editor.setModel({ original: originalModel, modified: modifiedModel })
 
-  return () => {
-    editor.dispose()
-    originalModel.dispose()
-    modifiedModel.dispose()
+  const whenReady = (async () => {
+    await waitForBox(container)
+    await document.fonts.ready
+    document.fonts.check('17px "AF Mono"', 'const')
+    editor.layout()
+    await waitForDiffUpdate(editor)
+    editor.layout()
+  })()
+
+  return {
+    whenReady,
+    dispose: () => {
+      editor.dispose()
+      originalModel.dispose()
+      modifiedModel.dispose()
+    },
   }
 }

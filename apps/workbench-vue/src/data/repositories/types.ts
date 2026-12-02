@@ -23,6 +23,10 @@ type Schema = components['schemas']
 
 export interface WorkspaceRepository {
   loadProjects?(signal?: AbortSignal): Promise<ProjectViewModel[]>
+  probeDirectoryGrantBridge?(): Promise<Schema['LocalGrantBridgeStatus']>
+  pickLocalDirectory?(): Promise<Schema['LocalDirectoryPickResponse']>
+  createDirectoryGrant?(input: Schema['LocalDirectoryGrantCreateRequest']): Promise<Schema['DirectoryGrant']>
+  createProject?(input: Schema['ProjectCreateRequest']): Promise<Schema['ProjectResponse']>
   createRun?(input: Schema['RunCreateRequest']): Promise<Schema['RunAcceptedResponse']>
   uploadInput?(projectId: string, file: File): Promise<string>
   loadPlan?(runId: string, signal?: AbortSignal): Promise<Schema['PlanResponse'] | null>

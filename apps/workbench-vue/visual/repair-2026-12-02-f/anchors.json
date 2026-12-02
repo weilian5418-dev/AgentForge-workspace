@@ -1,0 +1,98 @@
+{
+  "runId": "repair-2026-12-02-f",
+  "source": "regions.json + compare-reference.mjs diagnostic (no pass threshold)",
+  "viewport": { "width": 2048, "height": 1152 },
+  "notes": [
+    "Full-page pixel ratios are diagnostic only; generative reference PNGs are not a hard pass gate.",
+    "Header region ~10% across pages largely tracks shared shell/font raster vs design PNG, not a 72px height failure by itself.",
+    "03 artifact region 23.7% is the highest hotspot (Monaco/diff vs design raster).",
+    "Multi-viewport captures are responsive evidence only; they are not pixel-compared to 2048 reference."
+  ],
+  "pages": [
+    {
+      "id": "01-overview",
+      "fullRatio": 0.0706,
+      "regions": { "header": 0.1068, "sidebar": 0.0375, "content": 0.0734 },
+      "verdict": "review",
+      "notes": "Layout readable; template chips and right rail present. Not claimed pass."
+    },
+    {
+      "id": "02-new-task",
+      "fullRatio": 0.0633,
+      "regions": { "header": 0.1015, "sidebar": 0.0432, "content": 0.0638 },
+      "verdict": "review",
+      "notes": "taskManage dual rail + form first screen captured."
+    },
+    {
+      "id": "03-execution",
+      "fullRatio": 0.1207,
+      "regions": {
+        "header": 0.0994,
+        "task-sidebar": 0.0703,
+        "conversation": 0.1102,
+        "graph": 0.0651,
+        "artifact": 0.2371,
+        "composer": 0.1292
+      },
+      "verdict": "hotspot",
+      "notes": "Highest full ratio; artifact/Monaco and composer dominate. Content present under visual-ready."
+    },
+    {
+      "id": "04-delivery-review",
+      "fullRatio": 0.1312,
+      "regions": { "header": 0.1050, "task-sidebar": 0.0747, "content": 0.1435 },
+      "verdict": "hotspot",
+      "notes": "Highest page ratio after 03; delivery acceptance chrome vs design PNG."
+    },
+    {
+      "id": "05-task-library",
+      "fullRatio": 0.0539,
+      "regions": { "header": 0.1097, "sidebar": 0.0367, "content": 0.0525 },
+      "verdict": "review"
+    },
+    {
+      "id": "06-inbox",
+      "fullRatio": 0.0871,
+      "regions": { "header": 0.1066, "sidebar": 0.0344, "content": 0.0945 },
+      "verdict": "review",
+      "notes": "Approval actions are critical content; pixel % alone insufficient."
+    },
+    {
+      "id": "07-executors",
+      "fullRatio": 0.0599,
+      "regions": { "header": 0.1026, "sidebar": 0.0341, "content": 0.0610 },
+      "verdict": "review"
+    },
+    {
+      "id": "08-harness-profile",
+      "fullRatio": 0.0578,
+      "regions": { "header": 0.1027, "sidebar": 0.0376, "content": 0.0578 },
+      "verdict": "review"
+    },
+    {
+      "id": "09-knowledge-library",
+      "fullRatio": 0.0761,
+      "regions": { "header": 0.1151, "sidebar": 0.0395, "content": 0.0793 },
+      "verdict": "review"
+    },
+    {
+      "id": "10-knowledge-document",
+      "fullRatio": 0.0723,
+      "regions": { "header": 0.1055, "sidebar": 0.0331, "content": 0.0763 },
+      "verdict": "review"
+    },
+    {
+      "id": "11-extensions",
+      "fullRatio": 0.0617,
+      "regions": { "header": 0.1172, "sidebar": 0.0402, "content": 0.0611 },
+      "verdict": "review"
+    },
+    {
+      "id": "12-settings-system",
+      "fullRatio": 0.0473,
+      "regions": { "header": 0.0975, "sidebar": 0.0330, "content": 0.0458 },
+      "verdict": "review",
+      "notes": "Lowest full-page diagnostic ratio in this run."
+    }
+  ]
+}

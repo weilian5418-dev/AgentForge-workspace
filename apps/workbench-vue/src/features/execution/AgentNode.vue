@@ -33,10 +33,10 @@ defineProps<{
 <style scoped>
 .af-agent-node {
   width: 280px;
-  min-height: 84px;
-  padding: 12px 14px;
+  min-height: 92px;
+  padding: 14px;
   border: 1.5px solid var(--af-border);
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   background: var(--af-surface);
 }
 .af-agent-node[data-status='completed'] { border-color: var(--af-success); }
@@ -56,10 +56,26 @@ defineProps<{
 }
 .af-agent-copy { min-width: 0; flex: 1; }
 .af-role-icon { margin-top: 2px; }
-strong { display: block; }
-.af-agent-copy > span { display:block; }
-strong { font-size: 18px; line-height: 24px; font-weight: 650; }
-span, p { font-size: 14px; color: var(--af-text-secondary); line-height: 20px; }
-p { margin: 8px 0 0 34px; display: flex; align-items: center; gap: 8px; }
+strong {
+  display: block;
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-action-line);
+  font-weight: 650;
+}
+.af-agent-copy > span {
+  display: block;
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
+  color: var(--af-text-secondary);
+}
+p {
+  margin: 8px 0 0 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--af-font-caption-size);
+  color: var(--af-text-secondary);
+  line-height: var(--af-font-caption-line);
+}
 .af-handle { opacity: 0; pointer-events: none; }
 </style>

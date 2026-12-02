@@ -75,6 +75,10 @@ export function createLiveRepository(getToken: () => string | null, getBase = ()
 
   return {
     loadProjects: projects,
+    probeDirectoryGrantBridge: () => request('/local/directory-grants/bridge'),
+    pickLocalDirectory: () => request('/local/directory-grants/pick', { method: 'POST', body: '{}' }),
+    createDirectoryGrant: input => request('/local/directory-grants', { method: 'POST', body: JSON.stringify(input) }),
+    createProject: input => request('/projects', { method: 'POST', body: JSON.stringify(input) }),
     createRun: input => request('/runs', { method: 'POST', body: JSON.stringify(input) }),
     async uploadInput(projectId, file) {
       const body = new FormData()
@@ -148,6 +152,10 @@ export function createLiveRepository(getToken: () => string | null, getBase = ()
       harnessBrowser: {
         supported: true,
         reason: '交付候选可创建本机 loopback 静态预览',
+      },
+      createProject: {
+        supported: true,
+        reason: '本机 loopback 目录授权桥：选目录、确认授权后创建项目',
       },
     },
     async loadProject(signal) {

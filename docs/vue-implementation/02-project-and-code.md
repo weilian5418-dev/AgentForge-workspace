@@ -185,7 +185,7 @@ export const router = createRouter({
   routes: [
     { path: '/', redirect: '/workspace' },
     { path: '/workspace', component: () => import('@/pages/OverviewPage.vue'), meta: { shell: 'management' } },
-    { path: '/tasks/new', component: () => import('@/pages/NewTaskPage.vue'), meta: { shell: 'task' } },
+    { path: '/tasks/new', component: () => import('@/pages/NewTaskPage.vue'), meta: { shell: 'taskManage' } },
     { path: '/tasks', component: () => import('@/pages/TaskLibraryPage.vue'), meta: { shell: 'management' } },
     { path: '/tasks/:runId', component: () => import('@/pages/ExecutionPage.vue'), meta: { shell: 'execution' } },
     { path: '/tasks/:runId/delivery', component: () => import('@/pages/DeliveryPage.vue'), meta: { shell: 'task' } },

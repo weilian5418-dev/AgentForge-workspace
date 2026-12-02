@@ -87,15 +87,24 @@ function progressLabel(taskId: string, statusLabel: string) {
         </div>
       </div>
       <nav>
-        <RouterLink to="/tasks/new" class="af-task-row" data-active="true">
+        <RouterLink
+          to="/tasks/new"
+          class="af-task-row"
+          data-active="true"
+          :title="isReference ? '实现订单导出功能' : '新建任务'"
+          :aria-label="isReference ? '实现订单导出功能（拟创建）' : '新建任务'"
+        >
           <strong class="af-truncate">{{ isReference ? '实现订单导出功能' : '新建任务' }}</strong>
           <span class="af-draft">{{ isReference ? '拟创建 · feat/order-export' : '填写目标后创建' }}</span>
+          <em class="af-task-rail-mark" aria-hidden="true">新</em>
         </RouterLink>
         <RouterLink
           v-for="task in items"
           :key="task.id"
           :to="`/tasks/${task.id}`"
           class="af-task-row"
+          :title="task.goal"
+          :aria-label="`${task.goal}，${task.statusLabel}`"
         >
           <strong class="af-truncate">{{ task.goal }}</strong>
           <AfStatusBadge :status="task.status" :label="task.statusLabel" />
@@ -122,12 +131,18 @@ function progressLabel(taskId: string, statusLabel: string) {
           :to="isDelivery && route.params.runId === task.id ? `/tasks/${task.id}/delivery` : `/tasks/${task.id}`"
           class="af-task-row"
           :data-active="route.params.runId === task.id"
+          :title="task.goal"
+          :aria-label="`${task.goal}，${progressLabel(task.id, task.statusLabel)}`"
         >
           <strong class="af-truncate">{{ task.goal }}</strong>
           <span
             class="af-progress"
             :data-status="task.id === 'demo-order-export' && isDelivery ? 'waiting' : task.status"
           >{{ progressLabel(task.id, task.statusLabel) }}</span>
+          <AfStatusBadge
+            class="af-task-rail-status"
+            :status="task.id === 'demo-order-export' && isDelivery ? 'waiting' : task.status"
+          />
         </RouterLink>
 
         <p v-if="today.length" class="af-group">今天</p>
@@ -137,6 +152,8 @@ function progressLabel(taskId: string, statusLabel: string) {
           :to="`/tasks/${task.id}`"
           class="af-task-row"
           :data-active="route.params.runId === task.id"
+          :title="task.goal"
+          :aria-label="`${task.goal}，${task.statusLabel}`"
         >
           <strong class="af-truncate">{{ task.goal }}</strong>
           <AfStatusBadge :status="task.status" :label="task.statusLabel" />
@@ -149,6 +166,8 @@ function progressLabel(taskId: string, statusLabel: string) {
           :to="`/tasks/${task.id}`"
           class="af-task-row"
           :data-active="route.params.runId === task.id"
+          :title="task.goal"
+          :aria-label="`${task.goal}，${task.statusLabel}`"
         >
           <strong class="af-truncate">{{ task.goal }}</strong>
           <AfStatusBadge :status="task.status" :label="task.statusLabel" />
@@ -286,6 +305,23 @@ nav { flex: 1; overflow: auto; padding: 8px; display: flex; flex-direction: colu
 .af-task-row[data-active='true'] {
   background: var(--af-selected);
   border-color: var(--af-accent);
+}
+.af-task-rail-mark,
+.af-task-rail-status {
+  display: none;
+}
+.af-task-rail-mark {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  border-radius: var(--af-radius, 8px);
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 650;
+  background: var(--af-button);
+  color: #fff;
 }
 .af-draft {
   display: inline-flex;

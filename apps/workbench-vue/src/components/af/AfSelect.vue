@@ -112,10 +112,10 @@ const triggerAriaLabel = computed(() => {
   height: 40px;
   min-height: 40px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--af-radius);
   box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
   color: var(--af-text-secondary);
-  font-size: 14px;
+  font-size: var(--af-font-caption-size);
 }
 
 .af-select--field {

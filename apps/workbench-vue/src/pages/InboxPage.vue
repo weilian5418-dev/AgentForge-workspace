@@ -246,6 +246,13 @@ async function decide(decision: 'allow_once' | 'deny') {
   background: var(--af-selected);
   border-color: var(--af-accent);
 }
+.af-inbox-item[data-kind='approval'] {
+  border-color: color-mix(in srgb, #e7c49a 55%, transparent);
+}
+.af-inbox-item[data-kind='approval'][data-active='true'] {
+  background: var(--af-attention-bg);
+  border-color: #e7c49a;
+}
 .af-item-icon {
   width: 36px;
   height: 36px;
@@ -313,8 +320,48 @@ async function decide(decision: 'allow_once' | 'deny') {
 }
 .af-acceptance-actions { display: flex; justify-content: flex-end; }
 
+.af-crumb {
+  margin: 0 0 12px;
+  color: var(--af-text-muted);
+  font-size: var(--af-font-caption-size);
+}
+.af-inbox-page-head { margin-bottom: 24px; }
+.af-inbox-page-head h1 {
+  margin: 0;
+  font-size: var(--af-font-h1-size);
+  line-height: var(--af-font-h1-line);
+  font-weight: var(--af-font-h1-weight);
+}
+.af-inbox-page-head p {
+  margin: 8px 0 0;
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
+  color: var(--af-text-secondary);
+}
+.af-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.af-list-tabs button {
+  height: var(--af-tab-height);
+  font-size: var(--af-font-meta-size);
+}
+.af-filter {
+  height: 40px;
+  font-size: var(--af-font-meta-size);
+}
+.af-inbox-list,
+.af-inbox-detail {
+  border-radius: var(--af-radius-panel);
+}
+.af-acceptance-detail h2 {
+  font-size: var(--af-font-panel-size);
+  line-height: var(--af-font-panel-line);
+}
 @media (max-width: 1279px) {
   .af-inbox { grid-template-columns: 1fr; }
 }
-.af-crumb { margin:0 0 12px; color:var(--af-text-muted); font-size:16px; }.af-inbox-page-head { margin-bottom:24px; }.af-inbox-page-head h1 { font-size:36px; line-height:46px; margin:0; }.af-inbox-page-head p { margin:8px 0 0; font-size:18px; color:var(--af-text-secondary); }.af-list-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; }.af-list-tabs button { height:42px; font-size:16px; }
 </style>

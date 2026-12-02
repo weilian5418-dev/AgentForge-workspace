@@ -63,7 +63,7 @@ function openTask(id: string) {
 <style scoped>
 .af-table-wrap {
   border: 1px solid var(--af-border);
-  border-radius: 10px;
+  border-radius: var(--af-radius-panel);
   overflow: auto;
   background: var(--af-surface);
 }
@@ -79,10 +79,12 @@ th, td {
   border-bottom: 1px solid var(--af-border);
   text-align: left;
   vertical-align: middle;
-  font-size: 18px;
+  font-size: var(--af-font-body-size);
+  line-height: var(--af-font-body-line);
 }
 th {
-  font-size: 16px;
+  font-size: var(--af-font-meta-size);
+  line-height: var(--af-font-meta-line);
   font-weight: 500;
   color: var(--af-text-secondary);
   background: var(--af-surface-subtle);
@@ -93,18 +95,25 @@ th {
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: #fbf9fe; }
 tbody tr:last-child td { border-bottom: 0; }
-strong { font-weight: 600; display: block; }
+strong {
+  font-weight: 600;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .af-harnesses { display: flex; flex-wrap: wrap; gap: 6px; }
 .af-harness-chip {
-  height: 28px;
+  height: var(--af-badge-height);
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--af-radius);
   border: 1px solid var(--af-border);
   display: inline-flex;
   align-items: center;
-  font-size: 16px;
+  font-size: var(--af-font-caption-size);
   color: var(--af-text-secondary);
   background: var(--af-surface);
+  white-space: nowrap;
 }
 .af-actions {
   display: flex;
@@ -115,7 +124,7 @@ strong { font-weight: 600; display: block; }
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--af-radius);
   display: grid;
   place-items: center;
   color: var(--af-text-secondary);

@@ -16,13 +16,15 @@
 
 | 文件 | 解决的问题 |
 | --- | --- |
-| [01-visual-contract.md](01-visual-contract.md) | 唯一视觉基准、坐标、颜色、字号、组件和响应式规则 |
+| [01-visual-contract.md](01-visual-contract.md) | 唯一视觉基准、坐标、颜色、字号、组件、shell 变体和响应式规则 |
 | [02-project-and-code.md](02-project-and-code.md) | 建项目、依赖、文件结构、基础组件与关键 Vue 代码 |
 | [03-page-recipes.md](03-page-recipes.md) | 12 页逐页 DOM 分解、尺寸、数据、按钮行为与检查点 |
 | [04-backend-contract.md](04-backend-contract.md) | 已核实接口、创建与执行流程、SSE、版本校验、能力缺口 |
 | [05-visual-acceptance.md](05-visual-acceptance.md) | 固定测试环境、截图代码、两阶段基线、状态验收与交付 |
 | [06-agent-handoff.md](06-agent-handoff.md) | 可直接交给其他 Agent 的完整执行指令与工作包 |
-| [page-manifest.json](page-manifest.json) | 12 页 ID、路由、参考图、视图状态与职责分配 |
+| [07-visual-repair-plan-2026-12-01.md](07-visual-repair-plan-2026-12-01.md) | 设计还原修复顺序、根因、12 页清单与验收机制 |
+| [08-design-diff-decisions-2026-12-01.md](08-design-diff-decisions-2026-12-01.md) | 阶段 A 设计差异决策表：归一例外、taskManage、报告来源 |
+| [page-manifest.json](page-manifest.json) | 12 页 ID、路由、参考图、shell、fixture 与职责分配 |
 | [examples/reference-data.ts](examples/reference-data.ts) | 可复制的确定性任务、角色、文件、对话、知识、库存数据 |
 | [scripts/compare-reference.mjs](scripts/compare-reference.mjs) | 可运行的原图/实图差异和叠图工具 |
 | [verification.md](verification.md) | 本次示例与工具验证的范围、结果和未执行事项 |

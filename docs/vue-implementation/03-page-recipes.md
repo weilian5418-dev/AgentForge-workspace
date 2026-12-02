@@ -36,7 +36,7 @@ Query返回值解构成顶层ref，模板直接使用自动解包值，避免nes
 
 ## 01 工作台首页
 
-参考：`01-overview.png`；路由 `/workspace`；shell management。
+参考：`01-overview.png`；路由 `/workspace`；shell management。决策：D01、D05。
 
 ```text
 OverviewPage
@@ -44,7 +44,8 @@ OverviewPage
   OverviewColumns
     Main
       GoalComposer
-      QuickTaskActions
+      QuickTaskActions          # 框外三块主入口（层级对齐原图）
+      MorePromptTemplates       # 「更多模板」展开完整模板列表；保留新增模板能力
       ContinueTaskList
       RecentDeliveryTable
     ProjectContextAside
@@ -55,17 +56,17 @@ OverviewPage
 
 - 侧栏296；main padding32；main/aside列 `minmax(0,1fr) 360px`、gap32。参考图原右栏更宽时，在不更改公共Sidebar下调到384，记录测量值。
 - PageHeader约y128，主标题36/46，说明18/28。不要把首页做成巨型营销hero。
-- GoalComposer top margin24、高174、padding20；建议项一行h40。主列和aside在composer区域顶对齐。
-- `继续进行` 距composer下方36，任务行h104；最近交付表格行h64。不要改成4个大统计卡。
+- GoalComposer top margin24、高174、padding20。**快速入口在输入框外**：三块主要动作/模板入口 + 「更多模板」；禁止仅用框内四颗完整长文案芯片充当唯一入口（可把完整模板放进展开区）。
+- `继续进行` 距composer下方36，任务行h104；最近交付表格行h64。不要改成4个大统计卡。390 视口须在保留输入与创建的同时更早露出「继续进行」，不能靠隐藏任务列表解决。
 - Fixture：继续进行2项：订单导出2个Agent执行中，权限重构暂停；最近交付3行；右栏3文档、2个待处理。
 - 初次无项目时显示“连接项目”，不能把当前目录名当已授权项目；无任务时隐藏continue列表，保留可行动empty state。
-- 创建任务按钮先导航02并传draft，或直接创建run后进入计划确认流程；不能直接显示Agent已开始运行。
+- 创建任务按钮先导航02并传draft（及 File handoff），或直接创建run后进入计划确认流程；不能直接显示Agent已开始运行。
 - 继续/恢复分别读取真实run和allowedActions；最近交付打开04；右侧文档打开10；收件箱打开06。
 - reference内容文字固定，不随机用户名、不用“早上好/晚上好”动态文案。
 
 ## 02 新建任务与角色分配
 
-参考：`02-new-task.png`；`/tasks/new`；shell task。
+参考：`02-new-task.png`；`/tasks/new`；shell **`taskManage`**（管理栏 + 任务栏）。决策：D02、D03、D04。
 
 ```text
 NewTaskPage
@@ -86,12 +87,13 @@ NewTaskPage
       PermissionSummary
 ```
 
-- 任务侧栏314；内容padding32；列 `minmax(0,1fr) 420px`、gap32；表单白底边框radius10、padding24。
-- 目标textarea min-h144；项目/分支二列gap24；参考chip h36；分配表行h56。
-- Preview占右列，上部流程约280高，下面4个角色/3个Harness、权限说明；不能把表单挤成半屏小弹窗。
+- 外壳为双侧栏变体：校准起点管理栏≈250、任务栏≈304；**不要**改全局 management=296 / task=314。内容 padding32；列 `minmax(0,1fr) 420px`、gap32；表单白底边框radius10、padding24。
+- 目标 textarea **min-h112**（96–120 内叠图微调）；禁止机械套用 min-h144 后再用末尾 CSS 强压。项目/分支二列gap24；参考chip h36；分配表行h56。压缩模板占用，不压小正文。
+- 表单与预览同一结构顶对齐；移除为对齐而堆的 `margin-top:126px` 一类补丁。固定 fixture 下首屏须看到完成条件、权限区与提交；长内容时操作区仍可达。
+- Preview占右列，上部流程约280高，下面4个角色/3个Harness、权限说明；预览补角色图标、连接箭头与分隔线；不能把表单挤成半屏小弹窗。
 - Fixture目标、分支、2附件、4角色见原图。acceptance条件3项；不要造一个会直接操作本机的本地路径输入。
 - 图中“创建并开始”需要产品纠正：live主按钮文案为“创建并规划”，随后展示计划确认Sheet；用户确认后才允许执行。reference按图保留原文案用于视觉，但模拟事件只进入本地确认步骤，不调用生产API。
-- 表单验证：目标非空，项目已授权，角色profile可调度，分配能力满足；更换规划结果时旧分配不可带着过期版本提交。
+- 表单验证：目标非空且不超过模式字数上限，项目已授权，角色profile可调度，分配能力满足；更换规划结果时旧分配不可带着过期版本提交。
 - branch字段若后端未支持指定分支则只读展示拟议/实际分支，不随意塞进createRun body。文件导入走inputRefs；没有合法sourceRef时附件是待上传草稿，不能假装已提供给Agent。
 - 保存草稿只本地持久化非敏感表单，提示保存位置；恢复草稿要重新验证project/profile。
 
@@ -193,7 +195,7 @@ TaskLibraryPage
 
 ## 06 审批收件箱
 
-参考：`06-inbox.png`；`/inbox`；shell management。
+参考：主验收 **`06-inbox.png` 唯一**；`06-inbox-alt.png` 仅备选，禁止混拼布局（决策 D06）。路由 `/inbox`；shell management。
 
 ```text
 InboxPage

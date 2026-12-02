@@ -5,17 +5,45 @@
   overflow: hidden;
   background: var(--af-bg);
 }
-.af-body { min-height: 0; min-width: 0; display: flex; }
-.af-page { flex: 1; min-width: 0; overflow: auto; padding: 28px 32px 24px; }
-.af-workspace { flex: 1; min-width: 0; min-height: 0; display: flex; overflow: hidden; }
+.af-body {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  overflow: hidden;
+}
+.af-page {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 28px 32px 24px;
+}
+.af-workspace {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
 .af-pane { min-width: 0; min-height: 0; }
-.af-conversation { flex: 0 0 var(--af-conversation-width); border-right: 1px solid var(--af-border); }
-.af-canvas { flex: 1; }
+.af-conversation {
+  flex: 0 0 var(--af-conversation-width);
+  border-right: 1px solid var(--af-border);
+  min-height: 0;
+  overflow: hidden;
+}
+.af-canvas {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
 .af-management-sidebar {
   flex: 0 0 var(--af-management-width);
   border-right: 1px solid var(--af-border);
   background: var(--af-surface);
   overflow: auto;
+  min-width: 0;
 }
 .af-task-sidebar {
   flex: 0 0 var(--af-task-width);
@@ -27,23 +55,71 @@
 }
 .af-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Dual-rail new-task shell: scoped widths only (decision D02/D03). */
+.af-shell[data-shell='taskManage'] {
+  --af-management-width: var(--af-task-manage-management-width);
+  --af-task-width: var(--af-task-manage-task-width);
+}
+
+/*
+  Primary behavior boundaries: 1920 / 1440 / 1280 / 1024 / 768
+  (implemented as max-width 1919 / 1439 / 1279 / 1023 / 767).
+*/
+
+/* <1920 */
 @media (max-width: 1919px) {
-  :root { --af-task-width: 240px; --af-conversation-width: 420px; }
+  :root {
+    --af-task-width: 240px;
+    --af-conversation-width: 420px;
+  }
+  .af-shell[data-shell='taskManage'] {
+    --af-management-width: 224px;
+    --af-task-width: 240px;
+  }
 }
-@media (max-width: 1535px) {
-  :root { --af-task-width: 224px; --af-management-width: 224px; }
+
+/* <1440 */
+@media (max-width: 1439px) {
+  :root {
+    --af-management-width: 224px;
+    --af-task-width: 72px;
+  }
   .af-shell[data-shell='taskManage'] .af-body > .af-management-sidebar { display: none; }
+  .af-body > .af-task-sidebar .af-list-title span,
+  .af-body > .af-task-sidebar .af-search,
+  .af-body > .af-task-sidebar .af-group,
+  .af-body > .af-task-sidebar .af-task-row strong,
+  .af-body > .af-task-sidebar .af-task-row .af-draft,
+  .af-body > .af-task-sidebar .af-task-row .af-progress,
+  .af-body > .af-task-sidebar .af-back span,
+  .af-body > .af-task-sidebar .af-task-sidebar-foot span { display: none; }
+  .af-body > .af-task-sidebar .af-task-row {
+    justify-content: center;
+    padding-inline: 8px;
+    min-height: 48px;
+  }
+  /* Compact rail: keep a short mark / status chip so rows stay identifiable. */
+  .af-body > .af-task-sidebar .af-task-row .af-task-rail-mark,
+  .af-body > .af-task-sidebar .af-task-row .af-task-rail-status { display: inline-flex; }
 }
+
+/* 1024–1279: management icon rail */
 @media (min-width: 1024px) and (max-width: 1279px) {
   :root { --af-management-width: 76px; }
   .af-body > .af-management-sidebar .af-nav-item { padding: 0; justify-content: center; }
-  .af-body > .af-management-sidebar :is(.af-nav-item > span, .af-nav-item > em, .af-side-label, .af-workspace-chip) { display: none; }
+  .af-body > .af-management-sidebar :is(.af-nav-item > span, .af-nav-item > em, .af-side-label, .af-workspace-chip) {
+    display: none;
+  }
 }
+
+/* <1024: sidebars move into the mobile sheet */
 @media (max-width: 1023px) {
-  .af-body > :is(.af-management-sidebar,.af-task-sidebar,.af-knowledge-tree) { display: none; }
+  .af-body > :is(.af-management-sidebar, .af-task-sidebar, .af-knowledge-tree) { display: none; }
   .af-page { padding: 24px; }
 }
-@media (max-width: 639px) {
-  :root { --af-header-height: 64px; }
+
+/* <768: mobile header height matches contract (D09) */
+@media (max-width: 767px) {
+  :root { --af-header-height: 56px; }
   .af-page { padding: 20px 16px; }
 }
