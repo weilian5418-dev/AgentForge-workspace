@@ -4,6 +4,34 @@
 
 后端使用 Python 3.13、FastAPI、SQLAlchemy、Procrastinate 和 LangGraph；前端使用 Vue 3、TypeScript 和 Vite。
 
+## 界面设计预览
+
+以下为工作台设计图，展示主要交互与页面布局。实际功能和支持范围以当前代码及运行说明为准。
+
+### 工作台概览
+
+集中查看项目上下文、进行中的任务和待处理事项。
+
+![AgentForge 工作台概览设计图](docs/images/01-overview.png)
+
+### 任务创建与角色分工
+
+填写目标、选择参考资料，并配置执行角色与工作范围。
+
+![AgentForge 任务创建与角色分工设计图](docs/images/02-new-task.png)
+
+### 执行协作与产物检查
+
+在同一工作区查看 Agent 对话、执行依赖、审批请求和文件差异。
+
+![AgentForge 执行协作与产物检查设计图](docs/images/03-execution.png)
+
+### 交付与验收
+
+核对交付摘要、变更和检查记录，再确认验收或提出修改要求。
+
+![AgentForge 交付与验收设计图](docs/images/04-delivery-review.png)
+
 ## 环境要求
 
 - Python 3.13 和 [uv](https://github.com/astral-sh/uv)。
