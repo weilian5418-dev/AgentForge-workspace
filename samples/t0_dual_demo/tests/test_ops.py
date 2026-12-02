@@ -1,0 +1,10 @@
+from alpha.add import add
+from beta.mul import mul
+
+
+def test_add():
+    assert add(2, 3) == 5
+
+
+def test_mul():
+    assert mul(4, 5) == 20
